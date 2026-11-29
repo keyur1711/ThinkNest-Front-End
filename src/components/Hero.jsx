@@ -1,5 +1,13 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import BlurText from './reactbits/BlurText';
+import ShinyText from './reactbits/ShinyText';
+import CountUp from './reactbits/CountUp';
+import Magnet from './reactbits/Magnet';
+import Squares from './reactbits/Squares';
+import Aurora from './reactbits/Aurora';
+import BorderBeam from './reactbits/BorderBeam';
+import SwarmCursor from './reactbits/SwarmCursor';
 
 const CATEGORIES = ['Technology', 'Health', 'Lifestyle', 'Food', 'Education'];
 
@@ -43,63 +51,132 @@ export default function Hero({ onSearch, category }) {
       {/* Gradient background */}
       <div className="absolute inset-0 bg-gradient-to-b from-emerald-100/80 via-primary-50/50 to-amber-50/30" />
 
+      {/* React Bits Aurora fluid background */}
+      <Aurora className="opacity-70" />
+
       {/* Floating orbs */}
       <div className="absolute top-10 left-[10%] w-72 h-72 bg-primary-300/30 rounded-full blur-3xl animate-float-slow" />
       <div className="absolute top-20 right-[15%] w-56 h-56 bg-amber-200/25 rounded-full blur-3xl animate-float-delay" />
       <div className="absolute -bottom-20 left-1/2 -translate-x-1/2 w-96 h-40 bg-emerald-200/30 rounded-full blur-3xl" />
       <div className="absolute top-1/2 right-[5%] w-40 h-40 bg-rose-200/20 rounded-full blur-3xl animate-float" />
 
-      {/* Dot pattern */}
-      <div className="absolute inset-0 opacity-[0.025]" style={{
-        backgroundImage: 'radial-gradient(circle at 1px 1px, #000 1px, transparent 0)',
-        backgroundSize: '32px 32px',
-      }} />
+      {/* Dot pattern replaced with React Bits Squares interactive canvas */}
+      <div className="absolute inset-0 opacity-60 pointer-events-auto">
+        <Squares
+          direction="diagonal"
+          speed={0.35}
+          squareSize={46}
+          borderColor="rgba(16, 185, 129, 0.08)"
+          hoverFillColor="rgba(34, 197, 94, 0.16)"
+        />
+      </div>
 
-      <div className="relative tn-container py-20 sm:py-24 md:py-32 lg:py-36 text-center">
-        {/* Label */}
+      {/* React Bits SwarmCursor Component */}
+      <SwarmCursor
+        count={800}
+        size={2.6}
+        spread={90}
+        swirl={0.65}
+        speed={1}
+        tail={0.5}
+        trail={0.6}
+        wander={0.5}
+        depth={0.7}
+        color="#15803d"
+        accentColor="#22c55e"
+        lightMode={true}
+        clickEffect="burst"
+        targets="a, button, input, [data-swarm-target]"
+        className="w-full h-full"
+      >
+        {/* Floating 3D badges */}
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="mb-8 justify-center"
+          className="hidden xl:flex items-center gap-3 absolute top-36 left-10 bg-white/80 backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-elevated border border-primary-100/80 pointer-events-none z-10"
+          animate={{ y: [0, -12, 0], rotate: [0, 1.5, 0] }}
+          transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
         >
-          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 border border-primary-200 shadow-md text-xs font-semibold text-primary-700 backdrop-blur-sm">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary-500 animate-pulse-soft" />
-            Welcome to ThinkNest
-          </span>
+          <div className="w-8 h-8 rounded-xl bg-primary-100 flex items-center justify-center text-primary-700 font-bold text-sm shadow-sm">
+            ⚡
+          </div>
+          <div className="text-left">
+            <div className="text-xs font-bold text-neutral-900">Trending Now</div>
+            <div className="text-[11px] text-neutral-500">AI & Deep Learning 2026</div>
+          </div>
         </motion.div>
+
+        <motion.div
+          className="hidden xl:flex items-center gap-3 absolute top-52 right-10 bg-white/80 backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-elevated border border-amber-100/80 pointer-events-none z-10"
+          animate={{ y: [0, 12, 0], rotate: [0, -1.5, 0] }}
+          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }}
+        >
+          <div className="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center text-amber-700 font-bold text-sm shadow-sm">
+            ✨
+          </div>
+          <div className="text-left">
+            <div className="text-xs font-bold text-neutral-900">10k+ Readers</div>
+            <div className="text-[11px] text-neutral-500">Curated weekly blogs</div>
+          </div>
+        </motion.div>
+
+        <div className="relative tn-container py-20 sm:py-24 md:py-32 lg:py-36 text-center z-10">
+          {/* Label */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="mb-8 flex justify-center"
+          >
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 border border-primary-200 shadow-md text-xs font-semibold backdrop-blur-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary-500 animate-pulse-soft" />
+              <ShinyText
+                text="Welcome to ThinkNest"
+                speed={3.5}
+                color="#15803d"
+                className="text-primary-700 font-semibold"
+                shimmerColor="rgba(255, 255, 255, 0.95)"
+              />
+            </span>
+          </motion.div>
 
         {/* Heading */}
         <motion.h1
-          className="tn-heading text-4xl sm:text-5xl md:text-6xl lg:text-[80px] leading-[1.05] tracking-tight"
+          className="tn-heading text-4xl sm:text-5xl md:text-6xl lg:text-[80px] leading-[1.05] tracking-tight flex flex-col items-center justify-center"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.1 }}
         >
-          Insights for the{' '}
-          <span className="relative">
-            <span className="bg-gradient-to-r from-primary-600 via-emerald-500 to-primary-600 bg-clip-text text-transparent animate-gradient bg-[length:200%_auto]">
-              Modern Mind.
-            </span>
-            <motion.svg
-              className="absolute -bottom-2 left-0 w-full h-3 text-primary-300/60"
-              viewBox="0 0 200 8"
-              fill="none"
-              initial={{ pathLength: 0, opacity: 0 }}
-              animate={{ pathLength: 1, opacity: 1 }}
-              transition={{ duration: 1, delay: 0.8, ease: 'easeOut' }}
-            >
-              <motion.path
-                d="M2 5.5C30 2 60 2 100 4.5C140 7 170 3 198 5"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
+          <div className="flex items-center justify-center flex-wrap gap-x-3.5">
+            <BlurText
+              text="Insights for the"
+              delay={80}
+              animateBy="words"
+              direction="top"
+              className="font-serif font-bold text-neutral-900"
+            />
+            <span className="relative inline-block">
+              <span className="bg-gradient-to-r from-primary-600 via-emerald-500 to-primary-600 bg-clip-text text-transparent animate-gradient bg-[length:200%_auto]">
+                Modern Mind.
+              </span>
+              <motion.svg
+                className="absolute -bottom-2 left-0 w-full h-3 text-primary-300/60"
+                viewBox="0 0 200 8"
+                fill="none"
+                initial={{ pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
                 transition={{ duration: 1, delay: 0.8, ease: 'easeOut' }}
-              />
-            </motion.svg>
-          </span>
+              >
+                <motion.path
+                  d="M2 5.5C30 2 60 2 100 4.5C140 7 170 3 198 5"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 1, delay: 0.8, ease: 'easeOut' }}
+                />
+              </motion.svg>
+            </span>
+          </div>
         </motion.h1>
 
         {/* Subtitle */}
@@ -121,7 +198,7 @@ export default function Hero({ onSearch, category }) {
           transition={{ duration: 0.5, delay: 0.35 }}
         >
           <motion.div
-            className={`relative rounded-2xl transition-all duration-300 ${
+            className={`relative rounded-2xl transition-all duration-300 overflow-hidden ${
               focused
                 ? 'shadow-[0_0_0_3px_rgba(34,197,94,0.12),0_8px_25px_rgba(0,0,0,0.06)]'
                 : 'shadow-soft'
@@ -129,6 +206,7 @@ export default function Hero({ onSearch, category }) {
             animate={focused ? { scale: 1.01 } : { scale: 1 }}
             transition={{ type: 'spring', stiffness: 300, damping: 25 }}
           >
+            <BorderBeam size={130} duration={6} borderWidth={1.5} colorFrom="#16a34a" colorTo="#0ea5e9" />
             <div className="absolute inset-y-0 left-0 pl-4.5 flex items-center pointer-events-none">
               <svg className="w-[18px] h-[18px] text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -154,25 +232,26 @@ export default function Hero({ onSearch, category }) {
           transition={{ duration: 0.5, delay: 0.45 }}
         >
           {CATEGORIES.map((cat, i) => (
-            <motion.button
-              key={cat}
-              onClick={() => handleCategoryClick(cat)}
-              className={`group flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all duration-200 ${
-                category === cat
-                  ? 'bg-neutral-900 text-white shadow-lg shadow-neutral-900/20'
-                  : 'bg-white text-neutral-600 border border-neutral-200/80 hover:border-neutral-300 hover:text-neutral-900 hover:shadow-md'
-              }`}
-              whileHover={{ scale: 1.04, y: -1 }}
-              whileTap={{ scale: 0.96 }}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 + i * 0.06, duration: 0.3 }}
-            >
-              <span className={category === cat ? 'text-white/80' : 'text-neutral-400 group-hover:text-neutral-600'}>
-                {CATEGORY_ICONS[cat]}
-              </span>
-              {cat}
-            </motion.button>
+            <Magnet key={cat} padding={35} magnetStrength={3}>
+              <motion.button
+                onClick={() => handleCategoryClick(cat)}
+                className={`group flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all duration-200 ${
+                  category === cat
+                    ? 'bg-neutral-900 text-white shadow-lg shadow-neutral-900/20'
+                    : 'bg-white text-neutral-600 border border-neutral-200/80 hover:border-neutral-300 hover:text-neutral-900 hover:shadow-md'
+                }`}
+                whileHover={{ scale: 1.04, y: -1 }}
+                whileTap={{ scale: 0.96 }}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5 + i * 0.06, duration: 0.3 }}
+              >
+                <span className={category === cat ? 'text-white/80' : 'text-neutral-400 group-hover:text-neutral-600'}>
+                  {CATEGORY_ICONS[cat]}
+                </span>
+                {cat}
+              </motion.button>
+            </Magnet>
           ))}
         </motion.div>
 
@@ -184,17 +263,20 @@ export default function Hero({ onSearch, category }) {
           transition={{ duration: 0.5, delay: 0.7 }}
         >
           {[
-            { label: 'Articles', value: '100+', color: 'text-primary-600' },
-            { label: 'Readers', value: '10K+', color: 'text-emerald-600' },
-            { label: 'Categories', value: '5+', color: 'text-amber-600' },
-          ].map((stat, i) => (
+            { label: 'Articles', to: 100, suffix: '+', color: 'text-primary-600' },
+            { label: 'Readers', to: 10, suffix: 'K+', color: 'text-emerald-600' },
+            { label: 'Categories', to: 5, suffix: '+', color: 'text-amber-600' },
+          ].map((stat) => (
             <div key={stat.label} className="text-center">
-              <div className={`text-lg sm:text-xl font-bold ${stat.color}`}>{stat.value}</div>
+              <div className={`text-lg sm:text-xl font-bold ${stat.color}`}>
+                <CountUp to={stat.to} suffix={stat.suffix} duration={2} />
+              </div>
               <div className="text-xs text-neutral-500 mt-0.5 font-medium">{stat.label}</div>
             </div>
           ))}
         </motion.div>
       </div>
+      </SwarmCursor>
 
       {/* Bottom fade */}
       <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-neutral-200 to-transparent" />

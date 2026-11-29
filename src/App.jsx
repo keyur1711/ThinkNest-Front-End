@@ -2,6 +2,9 @@ import { useState, useEffect, useMemo } from 'react';
 import { getBlogs } from './services/api';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
+import ClickSpark from './components/reactbits/ClickSpark';
+import Particles from './components/reactbits/Particles';
+import MouseGlow from './components/reactbits/MouseGlow';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import FeaturedBlog from './components/FeaturedBlog';
@@ -151,7 +154,8 @@ function App() {
   const latestForTrending = blogs;
 
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div className="min-h-screen flex flex-col bg-white relative">
+      <ClickSpark sparkColor="#16a34a" sparkCount={9} sparkRadius={26} duration={420} />
       {route.name !== 'blog' && (
         <Helmet>
           <title>ThinkNest - Think Better. Live Smarter</title>
@@ -215,6 +219,16 @@ function App() {
             <AdminMessages />
           ) : (
             <>
+              <MouseGlow size={550} glowColor="rgba(34, 197, 94, 0.08)" glowSecondary="rgba(16, 185, 129, 0.03)" />
+              <Particles
+                particleColors={['#22c55e', '#16a34a', '#86efac', '#10b981', '#34d399']}
+                particleCount={65}
+                speed={0.4}
+                mouseRadius={160}
+                connectLines={true}
+                lineColor="rgba(34, 197, 94, 0.10)"
+                mouseLineColor="rgba(22, 163, 74, 0.25)"
+              />
               <Hero onSearch={setSearch} category={category} />
               {error && (
                 <div className="tn-container py-4 w-full">

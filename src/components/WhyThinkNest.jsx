@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import SpotlightCard from './reactbits/SpotlightCard';
 
 const features = [
   {
@@ -84,22 +85,27 @@ export default function WhyThinkNest() {
           {features.map((feature, i) => (
             <motion.div
               key={feature.title}
-              className="group relative p-6 rounded-2xl bg-white border border-neutral-100 shadow-card hover:shadow-elevated hover:-translate-y-1 transition-all duration-300 overflow-hidden"
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: i * 0.1, duration: 0.5 }}
+              className="h-full"
             >
-              {/* Hover gradient background */}
-              <div className={`absolute inset-0 ${feature.bg} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
+              <SpotlightCard
+                spotlightColor="rgba(99, 102, 241, 0.15)"
+                className="group relative p-6 h-full shadow-card hover:shadow-elevated hover:-translate-y-1 transition-all duration-300"
+              >
+                {/* Hover gradient background */}
+                <div className={`absolute inset-0 ${feature.bg} opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none`} />
 
-              <div className="relative">
-                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center text-white shadow-lg mb-5 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300`}>
-                  {feature.icon}
+                <div className="relative">
+                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center text-white shadow-lg mb-5 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300`}>
+                    {feature.icon}
+                  </div>
+                  <h3 className="text-base font-bold text-neutral-900 mb-2">{feature.title}</h3>
+                  <p className="text-sm text-neutral-500 leading-relaxed">{feature.description}</p>
                 </div>
-                <h3 className="text-base font-bold text-neutral-900 mb-2">{feature.title}</h3>
-                <p className="text-sm text-neutral-500 leading-relaxed">{feature.description}</p>
-              </div>
+              </SpotlightCard>
             </motion.div>
           ))}
         </div>

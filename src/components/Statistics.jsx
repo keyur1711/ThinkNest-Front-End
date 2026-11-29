@@ -1,10 +1,11 @@
 import { motion } from 'framer-motion';
+import CountUp from './reactbits/CountUp';
 
 const stats = [
-  { label: 'Published Articles', value: '500+', sub: 'Expertly crafted stories' },
-  { label: 'Monthly Readers', value: '10k+', sub: 'Growing community' },
-  { label: 'Categories covered', value: '18', sub: 'Diverse topics' },
-  { label: 'Expert Authors', value: '25+', sub: 'Verified insights' },
+  { label: 'Published Articles', to: 500, suffix: '+', sub: 'Expertly crafted stories' },
+  { label: 'Monthly Readers', to: 10, suffix: 'k+', sub: 'Growing community' },
+  { label: 'Categories covered', to: 18, suffix: '', sub: 'Diverse topics' },
+  { label: 'Expert Authors', to: 25, suffix: '+', sub: 'Verified insights' },
 ];
 
 export default function Statistics() {
@@ -23,8 +24,8 @@ export default function Statistics() {
               viewport={{ once: true }}
               transition={{ delay: i * 0.1, duration: 0.6 }}
             >
-              <div className="bg-gradient-to-br from-white to-neutral-500 bg-clip-text text-transparent text-4xl md:text-5xl font-serif font-bold tracking-tight mb-2">
-                {s.value}
+              <div className="bg-gradient-to-br from-white to-neutral-400 bg-clip-text text-transparent text-4xl md:text-5xl font-serif font-bold tracking-tight mb-2">
+                <CountUp to={s.to} suffix={s.suffix} duration={2.5} />
               </div>
               <div className="text-white text-sm font-semibold uppercase tracking-widest mb-1.5 opacity-90">
                 {s.label}

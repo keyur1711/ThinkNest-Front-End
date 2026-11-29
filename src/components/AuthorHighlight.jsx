@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import SpotlightCard from './reactbits/SpotlightCard';
 
 const authors = [
   {
@@ -36,26 +37,33 @@ export default function AuthorHighlight() {
         {authors.map((author, i) => (
           <motion.div
             key={author.name}
-            className="group relative bg-white rounded-3xl border border-neutral-100 p-8 shadow-card hover:shadow-elevated transition-all duration-300"
             initial={{ opacity: 0, scale: 0.95 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
             transition={{ delay: i * 0.1 }}
+            className="h-full"
           >
-            <div className={`w-20 h-20 rounded-2xl bg-gradient-to-br ${author.color} flex items-center justify-center text-white text-2xl font-serif font-bold shadow-lg mb-6 group-hover:rotate-6 transition-transform`}>
-              {author.image}
-            </div>
-            <h3 className="text-xl font-bold text-neutral-900 mb-1">{author.name}</h3>
-            <span className="text-xs font-bold uppercase tracking-widest text-primary-600 mb-4 block">{author.role}</span>
-            <p className="text-sm text-neutral-500 leading-relaxed italic border-l-2 border-neutral-100 pl-4">
-              "{author.bio}"
-            </p>
-            
-            <div className="mt-8 flex items-center gap-3">
-              {['Twitter', 'LinkedIn'].map(s => (
-                <a key={s} href="#" className="text-xs font-medium text-neutral-400 hover:text-primary-600 transition-colors uppercase tracking-wider">{s}</a>
-              ))}
-            </div>
+            <SpotlightCard
+              spotlightColor="rgba(59, 130, 246, 0.14)"
+              className="group relative rounded-3xl p-8 shadow-card hover:shadow-elevated transition-all duration-300 h-full flex flex-col justify-between"
+            >
+              <div>
+                <div className={`w-20 h-20 rounded-2xl bg-gradient-to-br ${author.color} flex items-center justify-center text-white text-2xl font-serif font-bold shadow-lg mb-6 group-hover:rotate-6 group-hover:scale-105 transition-transform duration-300`}>
+                  {author.image}
+                </div>
+                <h3 className="text-xl font-bold text-neutral-900 mb-1">{author.name}</h3>
+                <span className="text-xs font-bold uppercase tracking-widest text-primary-600 mb-4 block">{author.role}</span>
+                <p className="text-sm text-neutral-500 leading-relaxed italic border-l-2 border-neutral-100 pl-4">
+                  "{author.bio}"
+                </p>
+              </div>
+              
+              <div className="mt-8 flex items-center gap-3 pt-4 border-t border-neutral-100">
+                {['Twitter', 'LinkedIn'].map(s => (
+                  <a key={s} href="#" className="text-xs font-semibold text-neutral-400 hover:text-primary-600 transition-colors uppercase tracking-wider">{s}</a>
+                ))}
+              </div>
+            </SpotlightCard>
           </motion.div>
         ))}
       </div>

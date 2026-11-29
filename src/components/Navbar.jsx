@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Magnet from './reactbits/Magnet';
+import ShinyText from './reactbits/ShinyText';
 
 const NAV_LINKS = [
   { label: 'Home', href: '/#/', category: '' },
@@ -149,14 +151,21 @@ export default function Navbar({ category }) {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
               </motion.button>
-              <motion.button
-                onClick={handleSubscribe}
-                className="px-4 py-2 rounded-xl bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 transition-colors shadow-sm"
-                whileHover={{ scale: 1.05, y: -1 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                Subscribe
-              </motion.button>
+              <Magnet padding={25} magnetStrength={3}>
+                <motion.button
+                  onClick={handleSubscribe}
+                  className="px-4 py-2 rounded-xl bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 transition-colors shadow-sm"
+                  whileHover={{ scale: 1.05, y: -1 }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  <ShinyText
+                    text="Subscribe"
+                    speed={3}
+                    className="text-white font-semibold"
+                    shimmerColor="rgba(255, 255, 255, 0.9)"
+                  />
+                </motion.button>
+              </Magnet>
             </div>
 
             {/* Mobile Hamburger */}

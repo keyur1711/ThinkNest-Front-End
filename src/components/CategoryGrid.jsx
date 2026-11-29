@@ -1,4 +1,6 @@
 import { motion } from 'framer-motion';
+import TrueFocus from './reactbits/TrueFocus';
+import SpotlightCard from './reactbits/SpotlightCard';
 
 const categories = [
   {
@@ -58,7 +60,15 @@ export default function CategoryGrid() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
         <div>
           <div className="tn-label mb-3">Browse by Category</div>
-          <h2 className="tn-heading text-3xl md:text-4xl">Themes We Love</h2>
+          <div className="tn-heading text-3xl md:text-4xl">
+            <TrueFocus
+              sentence="Themes We Love"
+              borderColor="#16a34a"
+              glowColor="rgba(22, 163, 74, 0.4)"
+              animationDuration={0.4}
+              pauseBetweenAnimations={1.5}
+            />
+          </div>
         </div>
         <p className="text-neutral-500 max-w-md text-sm sm:text-base">
           Dive deep into our most popular topics and discover curated insights tailored for your interests.
@@ -70,30 +80,35 @@ export default function CategoryGrid() {
           <motion.div
             key={cat.name}
             onClick={() => handleClick(cat.name)}
-            className="group cursor-pointer relative overflow-hidden rounded-3xl border border-neutral-100 bg-white p-8 shadow-card hover:shadow-elevated hover:-translate-y-1 transition-all duration-300"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: i * 0.1 }}
+            className="h-full"
           >
-            <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${cat.color} rounded-bl-full opacity-50 blur-2xl group-hover:opacity-100 transition-opacity duration-500`} />
-            
-            <div className={`relative w-16 h-16 rounded-2xl bg-neutral-50 flex items-center justify-center text-neutral-600 ${cat.hoverColor} transition-colors duration-300 mb-6 group-hover:scale-110 group-hover:rotate-3 transition-transform`}>
-              {cat.icon}
-            </div>
-            
-            <div className="relative">
-              <h3 className="text-xl font-bold text-neutral-900 mb-2">{cat.name}</h3>
-              <p className="text-sm text-neutral-500 leading-relaxed mb-4">
-                {cat.description}
-              </p>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-primary-600 group-hover:text-primary-700 transition-colors">
-                Explore
-                <svg className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                </svg>
-              </span>
-            </div>
+            <SpotlightCard
+              spotlightColor="rgba(34, 197, 94, 0.15)"
+              className="group cursor-pointer relative overflow-hidden rounded-3xl p-8 shadow-card hover:shadow-elevated hover:-translate-y-1 transition-all duration-300 h-full flex flex-col justify-between"
+            >
+              <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${cat.color} rounded-bl-full opacity-50 blur-2xl group-hover:opacity-100 transition-opacity duration-500 pointer-events-none`} />
+              
+              <div className={`relative w-16 h-16 rounded-2xl bg-neutral-50 flex items-center justify-center text-neutral-600 ${cat.hoverColor} transition-colors duration-300 mb-6 group-hover:scale-110 group-hover:rotate-3 transition-transform shadow-sm`}>
+                {cat.icon}
+              </div>
+              
+              <div className="relative">
+                <h3 className="text-xl font-bold text-neutral-900 mb-2">{cat.name}</h3>
+                <p className="text-sm text-neutral-500 leading-relaxed mb-4">
+                  {cat.description}
+                </p>
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-primary-600 group-hover:text-primary-700 transition-colors">
+                  Explore
+                  <svg className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                  </svg>
+                </span>
+              </div>
+            </SpotlightCard>
           </motion.div>
         ))}
       </div>

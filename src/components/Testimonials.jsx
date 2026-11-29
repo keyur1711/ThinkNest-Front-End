@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import SpotlightCard from './reactbits/SpotlightCard';
 
 const testimonials = [
   {
@@ -54,28 +55,35 @@ export default function Testimonials() {
         {testimonials.map((t, i) => (
           <motion.div
             key={t.name}
-            className="group relative p-6 rounded-2xl bg-white border border-neutral-100 shadow-card hover:shadow-elevated hover:-translate-y-1 transition-all duration-300"
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: i * 0.12, duration: 0.5 }}
+            className="h-full"
           >
-            {/* Quote mark */}
-            <svg className="w-8 h-8 text-neutral-100 mb-4 group-hover:text-primary-100 transition-colors" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10H14.017zM0 21v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151C7.563 6.068 6 8.789 6 11h4v10H0z" />
-            </svg>
-
-            <p className="text-sm text-neutral-600 leading-relaxed mb-6">{t.text}</p>
-
-            <div className="flex items-center gap-3 pt-4 border-t border-neutral-50">
-              <div className={`w-10 h-10 rounded-full ${t.color} flex items-center justify-center text-sm font-bold`}>
-                {t.avatar}
-              </div>
+            <SpotlightCard
+              spotlightColor="rgba(245, 158, 11, 0.16)"
+              className="group relative p-6 rounded-2xl shadow-card hover:shadow-elevated hover:-translate-y-1 transition-all duration-300 h-full flex flex-col justify-between"
+            >
               <div>
-                <div className="text-sm font-semibold text-neutral-900">{t.name}</div>
-                <div className="text-xs text-neutral-400">{t.role}</div>
+                {/* Quote mark */}
+                <svg className="w-8 h-8 text-neutral-200 mb-4 group-hover:text-amber-300 transition-colors duration-300" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10H14.017zM0 21v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151C7.563 6.068 6 8.789 6 11h4v10H0z" />
+                </svg>
+
+                <p className="text-sm text-neutral-600 leading-relaxed mb-6">{t.text}</p>
               </div>
-            </div>
+
+              <div className="flex items-center gap-3 pt-4 border-t border-neutral-100">
+                <div className={`w-10 h-10 rounded-full ${t.color} flex items-center justify-center text-sm font-bold shadow-sm`}>
+                  {t.avatar}
+                </div>
+                <div>
+                  <div className="text-sm font-semibold text-neutral-900">{t.name}</div>
+                  <div className="text-xs text-neutral-400">{t.role}</div>
+                </div>
+              </div>
+            </SpotlightCard>
           </motion.div>
         ))}
       </div>

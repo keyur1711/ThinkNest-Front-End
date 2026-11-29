@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { subscribe } from '../services/api';
 import { motion } from 'framer-motion';
+import ShinyText from './reactbits/ShinyText';
+import Magnet from './reactbits/Magnet';
 
 export default function Newsletter() {
   const [email, setEmail] = useState('');
@@ -57,10 +59,15 @@ export default function Newsletter() {
             viewport={{ once: true }}
             transition={{ delay: 0.1 }}
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-4 h-4 text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
-            Newsletter
+            <ShinyText
+              text="Newsletter"
+              speed={3}
+              className="text-primary-400 font-semibold uppercase tracking-widest"
+              shimmerColor="rgba(255, 255, 255, 0.9)"
+            />
           </motion.div>
 
           <motion.h2
@@ -99,15 +106,22 @@ export default function Newsletter() {
                 disabled={status === 'loading'}
                 className="flex-1 rounded-xl border border-neutral-700/80 bg-neutral-800/80 backdrop-blur px-4 py-3.5 text-sm text-white placeholder-neutral-500 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/15 focus:outline-none transition-all disabled:opacity-60"
               />
-              <motion.button
-                type="submit"
-                disabled={status === 'loading'}
-                className="px-6 py-3.5 rounded-xl bg-primary-500 text-white text-sm font-semibold hover:bg-primary-400 active:bg-primary-600 transition-all shadow-lg shadow-primary-500/25 disabled:opacity-60"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-              >
-                {status === 'loading' ? 'Subscribing\u2026' : 'Subscribe'}
-              </motion.button>
+              <Magnet padding={25} magnetStrength={3} wrapperClassName="w-full sm:w-auto">
+                <motion.button
+                  type="submit"
+                  disabled={status === 'loading'}
+                  className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-primary-500 text-white text-sm font-semibold hover:bg-primary-400 active:bg-primary-600 transition-all shadow-lg shadow-primary-500/25 disabled:opacity-60"
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                >
+                  <ShinyText
+                    text={status === 'loading' ? 'Subscribing…' : 'Subscribe'}
+                    speed={2.5}
+                    className="text-white font-semibold"
+                    shimmerColor="rgba(255, 255, 255, 0.95)"
+                  />
+                </motion.button>
+              </Magnet>
             </form>
           </motion.div>
 
