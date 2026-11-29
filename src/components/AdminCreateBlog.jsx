@@ -1,9 +1,9 @@
 import { useState, useRef, useMemo, useCallback } from 'react';
-import { motion } from 'framer-motion';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import { createBlog, uploadContentImage } from '../services/api';
 import AdminLayout from './AdminLayout';
+import { ChevronLeftIcon, ImageIcon, XIcon } from './Icons';
 
 const CATEGORIES = [
   'Technology',
@@ -16,11 +16,6 @@ const CATEGORIES = [
   'Finance',
 ];
 
-const inputClass =
-  'w-full rounded-xl border-2 border-gray-200 px-4 py-3 text-sm text-gray-800 bg-white ' +
-  'placeholder-gray-400 transition focus:outline-none focus:ring-2 focus:ring-primary-500 ' +
-  'focus:border-primary-500 hover:border-primary-300 disabled:opacity-60 disabled:cursor-not-allowed';
-
 export default function AdminCreateBlog() {
   const [form, setForm] = useState({
     title: '',
@@ -32,7 +27,7 @@ export default function AdminCreateBlog() {
   const [tagInput, setTagInput] = useState('');
   const [image, setImage] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
-  const [status, setStatus] = useState('idle'); // idle | loading | success | error
+  const [status, setStatus] = useState('idle');
   const [message, setMessage] = useState('');
   const fileRef = useRef(null);
   const quillRef = useRef(null);
@@ -63,34 +58,30 @@ export default function AdminCreateBlog() {
     };
   }, []);
 
-  const quillModules = useMemo(() => ({
-    toolbar: {
-      container: [
-        [{ header: [1, 2, 3, false] }],
-        ['bold', 'italic', 'underline', 'strike'],
-        [{ color: [] }, { background: [] }],
-        [{ list: 'ordered' }, { list: 'bullet' }],
-        ['blockquote', 'code-block'],
-        ['link', 'image'],
-        [{ align: [] }],
-        ['clean'],
-      ],
-      handlers: {
-        image: imageHandler,
+  const quillModules = useMemo(
+    () => ({
+      toolbar: {
+        container: [
+          [{ header: [1, 2, 3, false] }],
+          ['bold', 'italic', 'underline', 'strike'],
+          [{ color: [] }, { background: [] }],
+          [{ list: 'ordered' }, { list: 'bullet' }],
+          ['blockquote', 'code-block'],
+          ['link', 'image'],
+          [{ align: [] }],
+          ['clean'],
+        ],
+        handlers: {
+          image: imageHandler,
+        },
       },
-    },
-  }), [imageHandler]);
+    }),
+    [imageHandler]
+  );
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleTagKeyDown = (e) => {
-    if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault();
-      addTag();
-    }
   };
 
   const addTag = () => {
@@ -99,6 +90,13 @@ export default function AdminCreateBlog() {
       setTags((prev) => [...prev, tag]);
     }
     setTagInput('');
+  };
+
+  const handleTagKeyDown = (e) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addTag();
+    }
   };
 
   const removeTag = (tag) => {
@@ -139,13 +137,13 @@ export default function AdminCreateBlog() {
 
       if (res?.success) {
         setStatus('success');
-        setMessage('Blog published successfully! Redirecting…');
+        setMessage('Article published. Redirecting…');
         setTimeout(() => {
           window.location.href = '/admin/blogs';
         }, 1200);
       } else {
         setStatus('error');
-        setMessage(res?.message || 'Failed to publish blog.');
+        setMessage(res?.message || 'Failed to publish article.');
       }
     } catch (err) {
       setStatus('error');
@@ -157,108 +155,105 @@ export default function AdminCreateBlog() {
 
   return (
     <AdminLayout>
-      <div className="flex-1 w-full bg-gray-50 min-h-screen py-10 px-4 sm:px-6 lg:px-10">
-        <div className="max-w-3xl mx-auto">
-          {/* Header */}
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            className="mb-8"
+      <div className="max-w-3xl mx-auto">
+        <div className="mb-6">
+          <button
+            type="button"
+            onClick={() => (window.location.href = '/admin/blogs')}
+            className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-graphite-secondary hover:text-graphite-ink transition-colors duration-150"
           >
-            <button
-              onClick={() => (window.location.href = '/admin/blogs')}
-              className="mb-4 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-primary-600 transition"
+            <ChevronLeftIcon className="w-4 h-4" />
+            <span>Back to articles</span>
+          </button>
+          <h1 className="font-serif font-medium text-2xl sm:text-3xl text-graphite-ink tracking-[-0.02em]">
+            New article
+          </h1>
+          <p className="mt-1 text-sm text-graphite-secondary">
+            Compose and publish a story to ThinkNest.
+          </p>
+        </div>
+
+        <form
+          onSubmit={handleSubmit}
+          className="bg-white rounded-[12px] border border-neutral-200 p-6 sm:p-8 space-y-6"
+        >
+          {status === 'error' && (
+            <div className="rounded-[8px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {message}
+            </div>
+          )}
+          {status === 'success' && (
+            <div className="rounded-[8px] border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-primary-800">
+              {message}
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <label htmlFor="blog-title" className="block text-xs font-medium text-graphite-ink">
+              Title <span className="text-red-600">*</span>
+            </label>
+            <input
+              id="blog-title"
+              type="text"
+              name="title"
+              value={form.title}
+              onChange={handleChange}
+              disabled={isLoading}
+              placeholder="Enter article title"
+              className="admin-input"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="blog-description" className="block text-xs font-medium text-graphite-ink">
+              Excerpt
+            </label>
+            <textarea
+              id="blog-description"
+              name="description"
+              value={form.description}
+              onChange={handleChange}
+              disabled={isLoading}
+              placeholder="Brief summary for cards and search previews"
+              rows={3}
+              className="admin-textarea"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-graphite-ink">
+              Content <span className="text-red-600">*</span>
+            </label>
+            <div
+              className={`quill-wrapper rounded-[8px] border border-neutral-200 overflow-hidden transition-[border-color,box-shadow] duration-150 focus-within:ring-2 focus-within:ring-primary-600/15 focus-within:border-primary-600 ${
+                isLoading ? 'opacity-60 pointer-events-none' : ''
+              }`}
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-              </svg>
-              Back to Blogs
-            </button>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Create New Blog</h1>
-            <p className="mt-1 text-sm text-gray-500">Fill in the details below and publish your post.</p>
-          </motion.div>
-
-          {/* Form Card */}
-          <motion.form
-            onSubmit={handleSubmit}
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.05 }}
-            className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8 space-y-6"
-          >
-            {/* Status messages */}
-            {status === 'error' && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                {message}
-              </div>
-            )}
-            {status === 'success' && (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-                {message}
-              </div>
-            )}
-
-            {/* Title */}
-            <div className="space-y-1.5">
-              <label className="block text-sm font-semibold text-gray-700">
-                Title <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                name="title"
-                value={form.title}
-                onChange={handleChange}
-                disabled={isLoading}
-                placeholder="Enter blog title"
-                className={inputClass}
+              <ReactQuill
+                ref={quillRef}
+                theme="snow"
+                value={form.content}
+                onChange={(value) => setForm((prev) => ({ ...prev, content: value }))}
+                modules={quillModules}
+                placeholder="Write your article here…"
               />
             </div>
+          </div>
 
-            {/* Description */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="block text-sm font-semibold text-gray-700">Description</label>
-              <textarea
-                name="description"
-                value={form.description}
-                onChange={handleChange}
-                disabled={isLoading}
-                placeholder="Short description or excerpt"
-                rows={3}
-                className={`${inputClass} resize-none`}
-              />
-            </div>
-
-            {/* Content */}
-            <div className="space-y-1.5">
-              <label className="block text-sm font-semibold text-gray-700">
-                Content <span className="text-red-500">*</span>
-              </label>
-              <div className={`quill-wrapper rounded-xl border-2 border-gray-200 overflow-hidden transition hover:border-primary-300 focus-within:ring-2 focus-within:ring-primary-500 focus-within:border-primary-500 ${isLoading ? 'opacity-60 pointer-events-none' : ''}`}>
-                <ReactQuill
-                  ref={quillRef}
-                  theme="snow"
-                  value={form.content}
-                  onChange={(value) => setForm((prev) => ({ ...prev, content: value }))}
-                  modules={quillModules}
-                  placeholder="Write your full blog content here…"
-                />
-              </div>
-            </div>
-
-            {/* Category */}
-            <div className="space-y-1.5">
-              <label className="block text-sm font-semibold text-gray-700">
-                Category <span className="text-red-500">*</span>
+              <label htmlFor="blog-category" className="block text-xs font-medium text-graphite-ink">
+                Category <span className="text-red-600">*</span>
               </label>
               <select
+                id="blog-category"
                 name="category"
                 value={form.category}
                 onChange={handleChange}
                 disabled={isLoading}
-                className={`${inputClass} appearance-none bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E")] bg-no-repeat bg-[right_14px_center] bg-[length:16px_16px] pr-10`}
+                className="admin-input appearance-none bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20fill=%22none%22%20viewBox=%220%200%2024%2024%22%20stroke=%22%23737373%22%20stroke-width=%221.5%22%3E%3Cpath%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20d=%22M6%209l6%206%206-6%22/%3E%3C/svg%3E')] bg-no-repeat bg-[right_12px_center] bg-[length:16px_16px] pr-9"
               >
-                <option value="">Select a category</option>
+                <option value="">Select category</option>
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
@@ -267,145 +262,122 @@ export default function AdminCreateBlog() {
               </select>
             </div>
 
-            {/* Tags */}
             <div className="space-y-1.5">
-              <label className="block text-sm font-semibold text-gray-700">Tags</label>
+              <label htmlFor="blog-tags" className="block text-xs font-medium text-graphite-ink">
+                Tags
+              </label>
               <div
-                className={`flex flex-wrap items-center gap-2 rounded-xl border-2 border-gray-200 px-3 py-2.5 transition hover:border-primary-300 focus-within:ring-2 focus-within:ring-primary-500 focus-within:border-primary-500 bg-white ${isLoading ? 'opacity-60 cursor-not-allowed' : ''
-                  }`}
+                className={`flex flex-wrap items-center gap-1.5 min-h-[40px] rounded-[8px] border border-neutral-200 px-3 py-1.5 bg-white transition-[border-color,box-shadow] duration-150 focus-within:ring-2 focus-within:ring-primary-600/15 focus-within:border-primary-600 ${
+                  isLoading ? 'opacity-60 cursor-not-allowed' : ''
+                }`}
               >
                 {tags.map((tag) => (
                   <span
                     key={tag}
-                    className="inline-flex items-center gap-1 rounded-lg bg-primary-100 px-2.5 py-1 text-xs font-medium text-primary-700"
+                    className="inline-flex items-center gap-1 rounded-[4px] bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700"
                   >
                     {tag}
                     <button
                       type="button"
                       onClick={() => removeTag(tag)}
                       disabled={isLoading}
-                      className="ml-0.5 hover:text-primary-900 disabled:cursor-not-allowed"
+                      className="text-primary-700 hover:text-primary-900 disabled:cursor-not-allowed"
                       aria-label={`Remove tag ${tag}`}
                     >
-                      ×
+                      <XIcon className="w-3 h-3" />
                     </button>
                   </span>
                 ))}
                 <input
+                  id="blog-tags"
                   type="text"
                   value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
                   onKeyDown={handleTagKeyDown}
                   onBlur={addTag}
                   disabled={isLoading}
-                  placeholder={tags.length === 0 ? 'Type a tag and press Enter' : 'Add another…'}
-                  className="flex-1 min-w-[120px] border-none outline-none text-sm text-gray-800 placeholder-gray-400 bg-transparent disabled:cursor-not-allowed"
+                  placeholder={tags.length === 0 ? 'Press Enter to add tag' : 'Add tag'}
+                  className="flex-1 min-w-[100px] border-none outline-none text-sm text-graphite-ink placeholder-graphite-muted bg-transparent disabled:cursor-not-allowed"
                 />
               </div>
-              <p className="text-xs text-gray-400">Press Enter or comma to add a tag.</p>
             </div>
+          </div>
 
-            {/* Featured Image */}
-            <div className="space-y-1.5">
-              <label className="block text-sm font-semibold text-gray-700">Featured Image</label>
-              <div
-                className={`relative rounded-xl border-2 border-dashed transition ${imagePreview
-                    ? 'border-primary-300 bg-primary-50/40'
-                    : 'border-gray-200 bg-gray-50 hover:border-primary-300 hover:bg-primary-50/20'
-                  } ${isLoading ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
-                onClick={() => !isLoading && fileRef.current?.click()}
-              >
-                {imagePreview ? (
-                  <div className="p-3">
-                    <img
-                      src={imagePreview}
-                      alt="Preview"
-                      className="max-h-52 w-full object-cover rounded-lg"
-                    />
-                    <p className="mt-2 text-center text-xs text-gray-500 truncate">{image?.name}</p>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center gap-2 py-10">
-                    <svg
-                      className="w-10 h-10 text-gray-300"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={1.5}
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3 18h18M3 9.75A6.75 6.75 0 019.75 3h4.5A6.75 6.75 0 0121 9.75v4.5A6.75 6.75 0 0114.25 21H9.75A6.75 6.75 0 013 14.25v-4.5z"
-                      />
-                    </svg>
-                    <p className="text-sm text-gray-500">
-                      <span className="font-semibold text-primary-600">Click to upload</span> or drag &amp; drop
-                    </p>
-                    <p className="text-xs text-gray-400">PNG, JPG, WEBP up to 5 MB</p>
-                  </div>
-                )}
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  disabled={isLoading}
-                  className="hidden"
-                />
-              </div>
-              {imagePreview && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setImage(null);
-                    setImagePreview(null);
-                    if (fileRef.current) fileRef.current.value = '';
-                  }}
-                  disabled={isLoading}
-                  className="text-xs text-red-500 hover:text-red-700 transition disabled:cursor-not-allowed"
-                >
-                  Remove image
-                </button>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-graphite-ink">Featured image</label>
+            <div
+              className={`relative rounded-[8px] border border-dashed transition-colors duration-150 ${
+                imagePreview
+                  ? 'border-primary-400 bg-primary-50/30'
+                  : 'border-neutral-300 bg-neutral-50 hover:border-neutral-400'
+              } ${isLoading ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
+              onClick={() => !isLoading && fileRef.current?.click()}
+            >
+              {imagePreview ? (
+                <div className="p-3">
+                  <img
+                    src={imagePreview}
+                    alt="Featured preview"
+                    className="max-h-56 w-full object-cover rounded-[6px]"
+                  />
+                  <p className="mt-2 text-center font-mono text-xs text-graphite-muted truncate">
+                    {image?.name}
+                  </p>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center gap-2 py-8">
+                  <span className="w-9 h-9 rounded-[8px] bg-white border border-neutral-200 flex items-center justify-center text-graphite-muted">
+                    <ImageIcon className="w-[18px] h-[18px]" />
+                  </span>
+                  <p className="text-sm text-graphite-secondary">
+                    <span className="font-medium text-primary-700">Choose a file</span> to upload
+                  </p>
+                  <p className="font-mono text-xs text-graphite-muted">PNG, JPG, WEBP up to 5 MB</p>
+                </div>
               )}
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageChange}
+                disabled={isLoading}
+                className="hidden"
+              />
             </div>
-
-            {/* Submit */}
-            <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
-              <motion.button
-                type="submit"
-                disabled={isLoading || status === 'success'}
-                whileHover={{ scale: isLoading ? 1 : 1.02 }}
-                whileTap={{ scale: isLoading ? 1 : 0.98 }}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-xl bg-primary-600 text-white text-sm font-semibold shadow hover:bg-primary-700 hover:shadow-lg disabled:opacity-60 disabled:cursor-not-allowed transition-all"
-              >
-                {isLoading ? (
-                  <>
-                    <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                      />
-                    </svg>
-                    Publishing…
-                  </>
-                ) : (
-                  'Publish Blog'
-                )}
-              </motion.button>
+            {imagePreview && (
               <button
                 type="button"
-                onClick={() => (window.location.href = '/admin/blogs')}
+                onClick={() => {
+                  setImage(null);
+                  setImagePreview(null);
+                  if (fileRef.current) fileRef.current.value = '';
+                }}
                 disabled={isLoading}
-                className="w-full sm:w-auto px-6 py-3 rounded-xl border-2 border-gray-200 text-sm font-semibold text-gray-600 hover:border-gray-300 hover:text-gray-800 disabled:opacity-60 disabled:cursor-not-allowed transition"
+                className="text-xs font-medium text-red-600 hover:text-red-700 transition-colors duration-150 disabled:cursor-not-allowed"
               >
-                Cancel
+                Remove image
               </button>
-            </div>
-          </motion.form>
-        </div>
+            )}
+          </div>
+
+          <div className="pt-2 flex flex-col sm:flex-row items-center gap-3 border-t border-neutral-100">
+            <button
+              type="submit"
+              disabled={isLoading || status === 'success'}
+              className="w-full sm:w-auto inline-flex items-center justify-center h-10 px-6 rounded-[8px] bg-primary-600 text-white text-sm font-medium hover:bg-primary-700 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-[background-color,transform] duration-150"
+            >
+              {isLoading ? 'Publishing…' : 'Publish article'}
+            </button>
+            <button
+              type="button"
+              onClick={() => (window.location.href = '/admin/blogs')}
+              disabled={isLoading}
+              className="w-full sm:w-auto h-10 px-5 rounded-[8px] border border-neutral-200 bg-white text-sm font-medium text-graphite-secondary hover:bg-neutral-50 hover:text-graphite-ink disabled:opacity-60 disabled:cursor-not-allowed transition-colors duration-150"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
       </div>
     </AdminLayout>
   );

@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getBlogs } from '../services/api';
-import BlogCard from './BlogCard';
-import { motion } from 'framer-motion';
-import ShinyText from './reactbits/ShinyText';
+import { ArrowRightIcon, EyeIcon } from './Icons';
 
 export default function TrendingBlogs() {
   const [trendingBlogs, setTrendingBlogs] = useState([]);
@@ -18,7 +16,7 @@ export default function TrendingBlogs() {
         if (response.success && response.data) {
           const sorted = [...response.data]
             .sort((a, b) => (b.views || 0) - (a.views || 0))
-            .slice(0, 5);
+            .slice(0, 4);
           setTrendingBlogs(sorted);
         } else {
           setError(response.message || 'Failed to load trending blogs');
@@ -34,31 +32,18 @@ export default function TrendingBlogs() {
 
   if (loading) {
     return (
-      <section className="tn-container tn-section">
-        <div className="tn-label mb-2 flex items-center gap-2">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-          </span>
-          <svg className="w-3.5 h-3.5 text-rose-500" fill="currentColor" viewBox="0 0 24 24"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z" /></svg>
-          <ShinyText
-            text="Trending Stories"
-            speed={3}
-            className="text-rose-600 font-bold uppercase tracking-widest text-xs"
-            shimmerColor="rgba(255, 255, 255, 0.95)"
-          />
-        </div>
-        <p className="text-neutral-400 text-sm mb-10">Most viewed articles this week</p>
-        <div className="flex gap-5 overflow-x-auto pb-4 scrollbar-hide">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="flex-shrink-0 w-64 rounded-2xl bg-white border border-neutral-100 overflow-hidden shadow-card">
-              <div className="aspect-[16/10] bg-neutral-100 animate-pulse" />
-              <div className="p-4 space-y-2">
-                <div className="h-4 bg-neutral-100 rounded w-3/4 animate-pulse" />
-                <div className="h-3 bg-neutral-50 rounded w-1/2 animate-pulse" />
-              </div>
-            </div>
-          ))}
+      <section className="border-y border-paper-ink/8 bg-paper-card">
+        <div className="tn-container tn-section">
+          <div className="tn-label mb-2">
+            <span className="tn-rule" />
+            <span>Most read</span>
+          </div>
+          <h2 className="tn-heading text-2xl sm:text-3xl mb-8">Popular with readers</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-24 rounded-[12px] bg-white border border-paper-ink/10 p-5" />
+            ))}
+          </div>
         </div>
       </section>
     );
@@ -67,53 +52,64 @@ export default function TrendingBlogs() {
   if (error || trendingBlogs.length === 0) return null;
 
   return (
-    <section className="relative overflow-hidden">
-      {/* Colored background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/70 via-primary-50/50 to-teal-50/40" />
-      <div className="absolute top-0 right-0 w-96 h-96 bg-primary-200/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3" />
-      <div className="absolute bottom-0 left-0 w-72 h-72 bg-emerald-200/15 rounded-full blur-3xl translate-y-1/3 -translate-x-1/4" />
-
-      <div className="relative tn-container tn-section">
-      <motion.div
-        className="relative"
-        initial={{ opacity: 0, x: -10 }}
-        whileInView={{ opacity: 1, x: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.4 }}
-      >
-        <div className="tn-label mb-2 flex items-center gap-2">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-          </span>
-          <svg className="w-3.5 h-3.5 text-rose-500" fill="currentColor" viewBox="0 0 24 24"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z" /></svg>
-          <ShinyText
-            text="Trending Stories"
-            speed={3}
-            className="text-rose-600 font-bold uppercase tracking-widest text-xs"
-            shimmerColor="rgba(255, 255, 255, 0.95)"
-          />
-        </div>
-        <p className="text-neutral-400 text-sm mb-10">Most viewed articles this week</p>
-      </motion.div>
-
-      {/* Desktop Grid */}
-      <div className="relative hidden md:grid md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5 gap-5">
-        {trendingBlogs.map((blog, i) => (
-          <BlogCard key={blog._id || blog.slug} blog={blog} index={i} />
-        ))}
-      </div>
-
-      {/* Mobile Horizontal Scroll */}
-      <div className="relative md:hidden -mx-5 sm:-mx-6 px-5 sm:px-6">
-        <div className="flex gap-4 overflow-x-auto pb-4 scroll-smooth snap-x snap-mandatory scrollbar-hide">
-          {trendingBlogs.map((blog, i) => (
-            <div key={blog._id || blog.slug} className="flex-shrink-0 w-72 snap-start">
-              <BlogCard blog={blog} index={i} />
+    <section className="border-y border-paper-ink/8 bg-paper-card">
+      <div className="tn-container tn-section">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <div>
+            <div className="tn-label mb-2">
+              <span className="tn-rule" />
+              <span>Most read</span>
             </div>
-          ))}
+            <h2 className="tn-heading text-2xl sm:text-3xl">Popular with readers</h2>
+          </div>
+          <p className="text-sm text-paper-secondary">
+            Ranked by total reader views across ThinkNest.
+          </p>
         </div>
-      </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {trendingBlogs.map((blog, idx) => {
+            const slug = blog?.slug || blog?._id;
+            return (
+              <a
+                key={blog._id || blog.slug || idx}
+                href={slug ? `/#/blog/${slug}` : '#'}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (slug) {
+                    window.location.hash = `#/blog/${slug}`;
+                    window.scrollTo({ top: 0 });
+                  }
+                }}
+                className="group flex items-start gap-4 p-5 rounded-[12px] bg-white border border-paper-ink/10 hover:border-paper-ink/25 transition-colors duration-150 ease-editorial"
+              >
+                <span className="font-mono text-sm font-medium text-primary-700 tabular-nums pt-0.5 shrink-0">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-3 mb-1.5">
+                    <span className="text-xs font-medium text-paper-secondary">
+                      {blog?.category || 'Editorial'}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-mono text-xs text-paper-muted tabular-nums">
+                      <EyeIcon className="w-3.5 h-3.5" />
+                      {Number(blog?.views || 0).toLocaleString()}
+                    </span>
+                  </div>
+
+                  <h3 className="font-serif font-medium text-lg text-paper-ink group-hover:text-primary-700 transition-colors duration-150 leading-snug line-clamp-2">
+                    {blog?.title}
+                  </h3>
+                </div>
+
+                <span className="text-paper-muted group-hover:text-primary-700 pt-1 transition-[color,transform] duration-150 ease-editorial group-hover:translate-x-0.5 shrink-0">
+                  <ArrowRightIcon className="w-4 h-4" />
+                </span>
+              </a>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

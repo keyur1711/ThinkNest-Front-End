@@ -2,27 +2,20 @@ import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { getBlogs } from './services/api';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
-import ClickSpark from './components/reactbits/ClickSpark';
-import MouseGlow from './components/reactbits/MouseGlow';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import FeaturedBlog from './components/FeaturedBlog';
+import CategoryGrid from './components/CategoryGrid';
 import LatestBlogs from './components/LatestBlogs';
 import TrendingBlogs from './components/TrendingBlogs';
 import Newsletter from './components/Newsletter';
-import ContactSection from './components/ContactSection';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
-import TopicMarquee from './components/TopicMarquee';
-import WhyThinkNest from './components/WhyThinkNest';
-import Testimonials from './components/Testimonials';
-import Divider from './components/Divider';
-import CategoryGrid from './components/CategoryGrid';
-import Statistics from './components/Statistics';
-import AuthorHighlight from './components/AuthorHighlight';
 
-// Code-split heavy routes for instant landing page load & production optimization
 const BlogDetailsPage = lazy(() => import('./components/BlogDetailsPage'));
+const AboutPage = lazy(() => import('./components/AboutPage'));
+const ContactPage = lazy(() => import('./components/ContactPage'));
+const PrivacyPolicyPage = lazy(() => import('./components/PrivacyPolicyPage'));
 const AdminLogin = lazy(() => import('./components/AdminLogin'));
 const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
 const AdminBlogs = lazy(() => import('./components/AdminBlogs'));
@@ -34,8 +27,8 @@ const AdminMessages = lazy(() => import('./components/AdminMessages'));
 function PageLoadingFallback() {
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center p-8">
-      <div className="w-10 h-10 border-3 border-primary-200 border-t-primary-600 rounded-full animate-spin mb-4" />
-      <p className="text-sm font-medium text-neutral-500">Loading ThinkNest...</p>
+      <div className="w-8 h-8 border-2 border-paper-ink/15 border-t-primary-600 rounded-full animate-spin mb-3" />
+      <p className="text-sm text-paper-muted">Loading ThinkNest</p>
     </div>
   );
 }
@@ -65,11 +58,10 @@ function App() {
       return true;
     };
 
-    const parseHash = () => {
-      const hash = window.location.hash || '#/';
-      const blogMatch = hash.match(/^#\/blog\/(.+)$/);
-
+    const parseRoute = () => {
+      const hash = window.location.hash || '';
       const path = window.location.pathname || '/';
+
       if (path.startsWith('/admin/dashboard')) {
         if (!requireAuth()) return;
         setRoute({ name: 'adminDashboard' });
@@ -100,8 +92,7 @@ function App() {
         setRoute({ name: 'adminBlogs' });
         return;
       }
-      if (hash === '#/admin/login') {
-        // Already logged in → go straight to dashboard
+      if (hash === '#/admin/login' || path === '/admin/login') {
         if (getToken()) {
           window.location.replace('/admin/dashboard');
           return;
@@ -109,24 +100,47 @@ function App() {
         setRoute({ name: 'adminLogin' });
         return;
       }
+
+      if (hash === '#/about' || path === '/about' || path === '/about/') {
+        setRoute({ name: 'about' });
+        return;
+      }
+
+      if (hash === '#/contact' || path === '/contact' || path === '/contact/') {
+        setRoute({ name: 'contact' });
+        return;
+      }
+
+      if (hash === '#/privacy-policy' || path === '/privacy-policy' || path === '/privacy-policy/') {
+        setRoute({ name: 'privacyPolicy' });
+        return;
+      }
+
+      const blogMatch = hash.match(/^#\/blog\/(.+)$/) || path.match(/^\/blog\/(.+)$/);
       if (blogMatch) {
-        const slug = decodeURIComponent(blogMatch[1]);
+        const slug = decodeURIComponent(blogMatch[1].replace(/\/$/, ''));
         setRoute({ name: 'blog', slug });
         return;
       }
-      const categoryMatch = hash.match(/^#\/category\/(.+)$/);
+
+      const categoryMatch = hash.match(/^#\/category\/(.+)$/) || path.match(/^\/category\/(.+)$/);
       if (categoryMatch) {
-        setCategory(decodeURIComponent(categoryMatch[1]));
+        setCategory(decodeURIComponent(categoryMatch[1].replace(/\/$/, '')));
         setRoute({ name: 'home' });
         return;
       }
+
       setCategory('');
       setRoute({ name: 'home' });
     };
 
-    parseHash();
-    window.addEventListener('hashchange', parseHash);
-    return () => window.removeEventListener('hashchange', parseHash);
+    parseRoute();
+    window.addEventListener('hashchange', parseRoute);
+    window.addEventListener('popstate', parseRoute);
+    return () => {
+      window.removeEventListener('hashchange', parseRoute);
+      window.removeEventListener('popstate', parseRoute);
+    };
   }, []);
 
   const params = useMemo(() => {
@@ -154,51 +168,59 @@ function App() {
     window.location.hash = '#/';
   };
 
-  const handleSelectTopic = (topic) => {
-    setSearch(topic);
-    const el = document.getElementById('articles-section');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  const displayBlogs = useMemo(() => {
-    if (blogs.length === 0) return [];
-    if (blogs.length >= 12 || search || category) return blogs;
-    // Duplicate mock data only for empty homepage state when no search/category filter is active
-    const repeated = [];
-    while (repeated.length < 13) {
-      repeated.push(...blogs);
-    }
-    return repeated.slice(0, 13);
-  }, [blogs, search, category]);
-
-  const featured = (!search && !category) ? (displayBlogs[0] || null) : null;
-  const latest = (search || category) ? blogs : displayBlogs.slice(featured ? 1 : 0, 13);
-  const latestForTrending = blogs;
+  const featured = (!search && !category && blogs.length > 0) ? blogs[0] : null;
+  const latest = (search || category) ? blogs : blogs.slice(featured ? 1 : 0);
 
   return (
-    <div className="min-h-screen flex flex-col bg-white relative">
-      <ClickSpark sparkColor="#16a34a" sparkCount={9} sparkRadius={26} duration={420} />
-      {route.name !== 'blog' && (
+    <div className="min-h-screen flex flex-col bg-paper-bg text-paper-ink">
+      {route.name === 'home' && (
         <Helmet>
-          <title>ThinkNest - Think Better. Live Smarter</title>
+          <title>ThinkNest - Insights for the Modern Mind | Tech, Health &amp; Lifestyle</title>
           <meta
             name="description"
-            content="Discover blogs about health, technology, lifestyle and food."
+            content="Discover thoughtful stories on technology, health, lifestyle, and food to help curious minds think deeper and live smarter."
           />
           <meta
             name="keywords"
             content="ThinkNest, health, technology, lifestyle, food, productivity, education, blogs"
           />
+          <link rel="canonical" href="https://think-nest-front-end.vercel.app/" />
+          <meta property="og:type" content="website" />
+          <meta property="og:title" content="ThinkNest - Insights for the Modern Mind" />
+          <meta property="og:description" content="Discover thoughtful stories on technology, health, and lifestyle to help curious minds think deeper and live smarter." />
+          <meta property="og:url" content="https://think-nest-front-end.vercel.app/" />
+          <meta property="og:site_name" content="ThinkNest" />
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:title" content="ThinkNest - Insights for the Modern Mind" />
+          <meta name="twitter:description" content="Discover thoughtful stories on technology, health, and lifestyle to help curious minds think deeper and live smarter." />
+          <script type="application/ld+json">
+            {JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'WebSite',
+              name: 'ThinkNest',
+              url: 'https://think-nest-front-end.vercel.app/',
+              description: 'Thoughtful stories on technology, health, and productivity.',
+              potentialAction: {
+                '@type': 'SearchAction',
+                target: 'https://think-nest-front-end.vercel.app/#/?search={search_term_string}',
+                'query-input': 'required name=search_term_string',
+              },
+            })}
+          </script>
         </Helmet>
       )}
-      {!route.name.startsWith('admin') && <Navbar category={category} />}
+      {!route.name.startsWith('admin') && <Navbar category={category} currentRoute={route.name} />}
       <AnimatePresence mode="wait">
         <motion.div
           key={
             route.name === 'blog'
               ? `blog:${route.slug}`
+              : route.name === 'about'
+              ? 'about'
+              : route.name === 'contact'
+              ? 'contact'
+              : route.name === 'privacyPolicy'
+              ? 'privacyPolicy'
               : route.name === 'adminLogin'
               ? 'adminLogin'
               : route.name === 'adminDashboard'
@@ -215,10 +237,11 @@ function App() {
               ? 'adminMessages'
               : 'home'
           }
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.35, ease: 'easeOut' }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="flex-1 flex flex-col"
         >
           <Suspense fallback={<PageLoadingFallback />}>
             {route.name === 'blog' ? (
@@ -228,6 +251,16 @@ function App() {
                   window.location.hash = '#/';
                 }}
               />
+            ) : route.name === 'about' ? (
+              <AboutPage
+                onBack={() => {
+                  window.location.hash = '#/';
+                }}
+              />
+            ) : route.name === 'contact' ? (
+              <ContactPage />
+            ) : route.name === 'privacyPolicy' ? (
+              <PrivacyPolicyPage />
             ) : route.name === 'adminLogin' ? (
               <AdminLogin />
             ) : route.name === 'adminDashboard' ? (
@@ -243,37 +276,28 @@ function App() {
             ) : route.name === 'adminMessages' ? (
               <AdminMessages />
             ) : (
-              <>
-                <MouseGlow size={550} glowColor="rgba(34, 197, 94, 0.08)" glowSecondary="rgba(16, 185, 129, 0.03)" />
-                <Hero onSearch={setSearch} category={category} />
+              <main>
+                <Hero onSearch={setSearch} search={search} category={category} />
                 {error && (
-                  <div className="tn-container py-4 w-full">
-                    <p className="text-red-600 bg-red-50 rounded-xl px-4 py-3 text-sm border border-red-100">
+                  <div className="tn-container pt-6">
+                    <p className="text-red-700 bg-red-50 rounded-[8px] px-4 py-3 text-sm border border-red-200">
                       {error}
                     </p>
                   </div>
                 )}
                 {featured && <FeaturedBlog blog={featured} />}
                 <CategoryGrid />
-                <Divider />
                 <LatestBlogs
                   blogs={latest}
                   loading={loading}
                   search={search}
                   category={category}
+                  hasFeatured={Boolean(featured)}
                   onResetFilters={handleResetFilters}
                 />
-                <Statistics />
-                <Divider />
                 <TrendingBlogs />
-                <TopicMarquee onSelectTopic={handleSelectTopic} />
-                <AuthorHighlight />
-                <WhyThinkNest />
-                <Testimonials />
                 <Newsletter />
-                <Divider />
-                <ContactSection />
-              </>
+              </main>
             )}
           </Suspense>
         </motion.div>

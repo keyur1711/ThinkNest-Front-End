@@ -1,53 +1,7 @@
 import { useEffect, useState } from 'react';
-import { getBlogs, getCommentsByBlog } from '../services/api';
-import { motion } from 'framer-motion';
+import { getAllMessages, getAllSubscribers, getBlogs, getCommentsByBlog } from '../services/api';
 import AdminLayout from './AdminLayout';
-
-const cardsConfig = [
-  { key: 'totalBlogs', label: 'Total Blogs', color: 'bg-primary-100 text-primary-700' },
-  { key: 'totalViews', label: 'Total Views', color: 'bg-blue-100 text-blue-700' },
-  { key: 'totalComments', label: 'Total Comments', color: 'bg-emerald-100 text-emerald-700' },
-  { key: 'totalSubscribers', label: 'Total Subscribers', color: 'bg-amber-100 text-amber-700' },
-  { key: 'totalMessages', label: 'Total Messages', color: 'bg-rose-100 text-rose-700' },
-];
-
-const iconForKey = (key) => {
-  switch (key) {
-    case 'totalBlogs':
-      return (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h8m-8 6h16" />
-        </svg>
-      );
-    case 'totalViews':
-      return (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-        </svg>
-      );
-    case 'totalComments':
-      return (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 8h10M7 12h6m-9 8l3-3h10a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v14z" />
-        </svg>
-      );
-    case 'totalSubscribers':
-      return (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.5 21a4.5 4.5 0 119 0m-4.5-7a4 4 0 100-8 4 4 0 000 8zM19 8v6m-3-3h6" />
-        </svg>
-      );
-    case 'totalMessages':
-      return (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h8m-8 4h5M4 6h16v8a2 2 0 01-2 2H7l-3 3V6z" />
-        </svg>
-      );
-    default:
-      return null;
-  }
-};
+import { PlusIcon } from './Icons';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({
@@ -57,6 +11,7 @@ export default function AdminDashboard() {
     totalSubscribers: null,
     totalMessages: null,
   });
+  const [recentBlogs, setRecentBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -66,16 +21,22 @@ export default function AdminDashboard() {
         setLoading(true);
         setError('');
 
-        const blogsRes = await getBlogs({ page: 1, limit: 100 });
-        if (!blogsRes?.success || !Array.isArray(blogsRes?.data)) {
-          throw new Error(blogsRes?.message || 'Failed to load blogs');
+        const [blogsResult, subsResult, msgsResult] = await Promise.allSettled([
+          getBlogs({ page: 1, limit: 100 }),
+          getAllSubscribers(),
+          getAllMessages(),
+        ]);
+
+        if (blogsResult.status !== 'fulfilled' || !blogsResult.value?.success || !Array.isArray(blogsResult.value?.data)) {
+          throw new Error(
+            (blogsResult.status === 'fulfilled' && blogsResult.value?.message) || 'Failed to load blogs'
+          );
         }
 
-        const blogs = blogsRes.data;
-        const totalBlogs = typeof blogsRes.total === 'number' ? blogsRes.total : blogs.length;
+        const blogs = blogsResult.value.data;
+        const totalBlogs = typeof blogsResult.value.total === 'number' ? blogsResult.value.total : blogs.length;
         const totalViews = blogs.reduce((sum, b) => sum + (b.views || 0), 0);
 
-        // Fetch comments count per blog (for small sites this is fine)
         let totalComments = 0;
         await Promise.all(
           blogs
@@ -90,15 +51,27 @@ export default function AdminDashboard() {
               } catch {
                 // ignore per-blog failures
               }
-            }),
+            })
         );
 
-        setStats((prev) => ({
-          ...prev,
+        const totalSubscribers =
+          subsResult.status === 'fulfilled' && subsResult.value?.success && Array.isArray(subsResult.value?.data)
+            ? subsResult.value.data.length
+            : null;
+
+        const totalMessages =
+          msgsResult.status === 'fulfilled' && msgsResult.value?.success && Array.isArray(msgsResult.value?.data)
+            ? msgsResult.value.data.length
+            : null;
+
+        setStats({
           totalBlogs,
           totalViews,
           totalComments,
-        }));
+          totalSubscribers,
+          totalMessages,
+        });
+        setRecentBlogs(blogs.slice(0, 6));
       } catch (err) {
         setError(err?.message || 'Failed to load dashboard stats');
       } finally {
@@ -109,67 +82,123 @@ export default function AdminDashboard() {
     loadStats();
   }, []);
 
+  const cards = [
+    { key: 'totalBlogs', label: 'Published articles', value: stats.totalBlogs },
+    { key: 'totalViews', label: 'Total article views', value: stats.totalViews },
+    { key: 'totalComments', label: 'Reader comments', value: stats.totalComments },
+    { key: 'totalSubscribers', label: 'Newsletter subscribers', value: stats.totalSubscribers },
+    { key: 'totalMessages', label: 'Contact messages', value: stats.totalMessages },
+  ].filter((c) => loading || c.value !== null);
+
   return (
     <AdminLayout>
-    <div className="flex-1 w-full bg-gray-50 py-10 px-4 sm:px-6 lg:px-10">
-      <div className="max-w-6xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-          <p className="mt-2 text-sm text-gray-500">
-            Overview of content and engagement on ThinkNest.
-          </p>
+      <div className="max-w-6xl mx-auto space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="font-serif font-medium text-2xl sm:text-3xl text-graphite-ink tracking-[-0.02em]">
+              Overview
+            </h1>
+            <p className="mt-1 text-sm text-graphite-secondary">
+              Live publication metrics from ThinkNest.
+            </p>
+          </div>
+
+          <a
+            href="/admin/create-blog"
+            className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-[8px] bg-primary-600 text-white text-sm font-medium hover:bg-primary-700 transition-colors duration-150 shrink-0"
+          >
+            <PlusIcon className="w-4 h-4" />
+            <span>New article</span>
+          </a>
         </div>
 
         {error && (
-          <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="rounded-[8px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-5">
-          {cardsConfig.map(({ key, label, color }) => {
-            const value = stats[key];
-            const display =
-              value == null ? (
-                <span className="text-xs text-gray-400">N/A</span>
-              ) : (
-                value.toLocaleString()
-              );
+        {/* Compact Stat Row (numbers only) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+          {cards.map((card) => (
+            <div
+              key={card.key}
+              className="rounded-[12px] bg-white border border-neutral-200 p-5 flex flex-col justify-between"
+            >
+              <span className="text-xs font-medium text-graphite-secondary">
+                {card.label}
+              </span>
+              <span className="mt-3 font-serif font-medium text-3xl text-graphite-ink tabular-nums leading-none">
+                {loading ? '—' : Number(card.value).toLocaleString()}
+              </span>
+            </div>
+          ))}
+        </div>
 
-            return (
-              <motion.div
-                key={key}
-                className="rounded-2xl bg-white shadow-sm shadow-gray-200/80 border border-gray-100 px-4 py-4 sm:px-5 sm:py-5 flex flex-col justify-between"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, ease: 'easeOut' }}
-                whileHover={{ y: -4, boxShadow: '0 18px 45px rgba(15,23,42,0.10)', scale: 1.01 }}
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                    {label}
-                  </p>
-                  <div className={`inline-flex items-center justify-center rounded-xl px-2.5 py-1 text-xs font-semibold ${color}`}>
-                    {iconForKey(key)}
-                  </div>
-                </div>
-                <div className="mt-4 flex items-baseline justify-between gap-2">
-                  <p className="text-2xl sm:text-3xl font-bold text-gray-900">
-                    {loading ? '…' : display}
-                  </p>
-                </div>
-                {key === 'totalSubscribers' || key === 'totalMessages' ? (
-                  <p className="mt-2 text-[11px] text-gray-400">
-                    Backend does not yet expose this count.
-                  </p>
-                ) : null}
-              </motion.div>
-            );
-          })}
+        {/* Recent Articles Table */}
+        <div className="rounded-[12px] border border-neutral-200 bg-white overflow-hidden">
+          <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between gap-4">
+            <h2 className="text-sm font-medium text-graphite-ink">Recent articles</h2>
+            <a
+              href="/admin/blogs"
+              className="text-xs font-medium text-primary-700 hover:text-primary-800 transition-colors duration-150"
+            >
+              Manage all
+            </a>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead className="bg-neutral-50 border-b border-neutral-200">
+                <tr>
+                  <th className="px-5 py-3 text-left text-xs font-medium text-graphite-secondary">Title</th>
+                  <th className="px-5 py-3 text-left text-xs font-medium text-graphite-secondary">Category</th>
+                  <th className="px-5 py-3 text-right text-xs font-medium text-graphite-secondary">Views</th>
+                  <th className="px-5 py-3 text-right text-xs font-medium text-graphite-secondary">Published</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-100">
+                {loading ? (
+                  <tr>
+                    <td colSpan={4} className="px-5 py-6 text-center text-sm text-graphite-muted">
+                      Loading articles…
+                    </td>
+                  </tr>
+                ) : recentBlogs.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-5 py-6 text-center text-sm text-graphite-muted">
+                      No articles published yet.
+                    </td>
+                  </tr>
+                ) : (
+                  recentBlogs.map((blog) => (
+                    <tr key={blog._id} className="hover:bg-neutral-50/70 transition-colors duration-150">
+                      <td className="px-5 py-3.5 font-medium text-graphite-ink max-w-md">
+                        <span className="line-clamp-1">{blog.title}</span>
+                      </td>
+                      <td className="px-5 py-3.5 text-graphite-secondary whitespace-nowrap">
+                        {blog.category || '—'}
+                      </td>
+                      <td className="px-5 py-3.5 text-right font-mono text-xs text-graphite-ink tabular-nums whitespace-nowrap">
+                        {Number(blog.views ?? 0).toLocaleString()}
+                      </td>
+                      <td className="px-5 py-3.5 text-right font-mono text-xs text-graphite-muted tabular-nums whitespace-nowrap">
+                        {blog.createdAt
+                          ? new Date(blog.createdAt).toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            })
+                          : '—'}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
-    </div>
     </AdminLayout>
   );
 }
-

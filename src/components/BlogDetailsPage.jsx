@@ -1,12 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addComment, getBlogBySlug, getCommentsByBlog, getBlogs } from '../services/api';
 import { Helmet } from 'react-helmet-async';
-import { motion, AnimatePresence } from 'framer-motion';
 import BlogCard from './BlogCard';
+import {
+  ArrowRightIcon,
+  BookOpenIcon,
+  CalendarIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  ClockIcon,
+  EyeIcon,
+  LinkIcon,
+  ShareIcon,
+} from './Icons';
 
 const calculateReadingTime = (content) => {
   if (!content) return null;
-  const words = String(content).trim().split(/\s+/).length;
+  const words = String(content).replace(/<[^>]*>/g, ' ').trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.ceil(words / 200));
 };
 
@@ -58,15 +68,17 @@ export default function BlogDetailsPage({ slug, onBack }) {
   const [blog, setBlog] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [imageOk, setImageOk] = useState(true);
   const [comments, setComments] = useState([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentStatus, setCommentStatus] = useState('idle');
   const [commentMessage, setCommentMessage] = useState('');
   const [commentForm, setCommentForm] = useState({ name: '', email: '', comment: '' });
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [relatedBlogs, setRelatedBlogs] = useState([]);
   const [relatedLoading, setRelatedLoading] = useState(false);
-  const contentRef = useRef(null);
+  const articleRef = useRef(null);
 
   const readingTime = useMemo(() => calculateReadingTime(blog?.content), [blog?.content]);
   const shareUrl = useMemo(() => window.location.href, [slug]);
@@ -77,6 +89,7 @@ export default function BlogDetailsPage({ slug, onBack }) {
     setLoading(true);
     setError(null);
     setBlog(null);
+    setImageOk(true);
     getBlogBySlug(slug)
       .then((res) => {
         if (!alive) return;
@@ -110,7 +123,7 @@ export default function BlogDetailsPage({ slug, onBack }) {
     getBlogs({ category: blog.category, limit: 4 })
       .then((res) => {
         if (alive && res?.success && Array.isArray(res?.data)) {
-          setRelatedBlogs(res.data.filter(b => b._id !== blog._id).slice(0, 3));
+          setRelatedBlogs(res.data.filter((b) => b._id !== blog._id).slice(0, 3));
         }
       })
       .finally(() => alive && setRelatedLoading(false));
@@ -119,13 +132,16 @@ export default function BlogDetailsPage({ slug, onBack }) {
 
   useEffect(() => {
     const handleScroll = () => {
-      if (!contentRef.current) return;
-      const el = contentRef.current;
+      if (!articleRef.current) return;
+      const el = articleRef.current;
       const rect = el.getBoundingClientRect();
       const vh = window.innerHeight || document.documentElement.clientHeight || 0;
       const total = Math.max(el.offsetHeight - vh, 0);
       const scrolled = Math.min(Math.max(-rect.top, 0), total);
-      if (total <= 0) { setScrollProgress(rect.top < 0 ? 100 : 0); return; }
+      if (total <= 0) {
+        setScrollProgress(rect.top < 0 ? 100 : 0);
+        return;
+      }
       setScrollProgress((scrolled / total) * 100);
     };
     handleScroll();
@@ -141,16 +157,21 @@ export default function BlogDetailsPage({ slug, onBack }) {
     const title = blog?.title || 'ThinkNest';
     const url = shareUrl;
     if (type === 'native' && navigator.share) {
-      try { await navigator.share({ title, url }); } catch {}
+      try {
+        await navigator.share({ title, url });
+      } catch {
+        // ignore abort
+      }
       return;
     }
     if (type === 'copy') {
       try {
         await navigator.clipboard.writeText(url);
-        setCommentMessage('Link copied!');
-        setCommentStatus('success');
-        setTimeout(() => { setCommentStatus('idle'); setCommentMessage(''); }, 1500);
-      } catch {}
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 1800);
+      } catch {
+        // ignore clipboard failure
+      }
       return;
     }
     const shareLinks = {
@@ -180,7 +201,7 @@ export default function BlogDetailsPage({ slug, onBack }) {
       });
       if (res?.success) {
         setCommentStatus('success');
-        setCommentMessage('Comment added!');
+        setCommentMessage('Comment posted');
         setCommentForm({ name: '', email: '', comment: '' });
         const refresh = await getCommentsByBlog(blog._id);
         if (refresh?.success && Array.isArray(refresh?.data)) setComments(refresh.data);
@@ -194,367 +215,430 @@ export default function BlogDetailsPage({ slug, onBack }) {
     }
   };
 
-  const avatarColors = ['bg-primary-100 text-primary-700', 'bg-blue-100 text-blue-700', 'bg-amber-100 text-amber-700', 'bg-rose-100 text-rose-700', 'bg-purple-100 text-purple-700'];
-
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-paper-bg">
       <Helmet>
         <title>{blog?.title ? `${blog.title} - ThinkNest` : 'ThinkNest'}</title>
-        <meta name="description" content={blog?.description || 'Discover blogs about health, technology, lifestyle and food.'} />
+        <meta name="description" content={blog?.description || 'Discover thoughtful articles on technology, health, lifestyle, and food.'} />
         <meta name="keywords" content={Array.isArray(blog?.tags) && blog.tags.length ? blog.tags.join(', ') : ['ThinkNest', blog?.category, 'blog', 'articles'].filter(Boolean).join(', ')} />
         {blog?.title && <link rel="canonical" href={shareUrl} />}
         <meta property="og:type" content="article" />
         <meta property="og:title" content={blog?.title || 'ThinkNest'} />
-        <meta property="og:description" content={blog?.description || 'Discover blogs about health, technology, lifestyle and food.'} />
+        <meta property="og:description" content={blog?.description || 'Discover thoughtful articles on technology, health, lifestyle, and food.'} />
         <meta property="og:url" content={shareUrl} />
         {blog?.featuredImage && <meta property="og:image" content={blog.featuredImage} />}
         <meta property="og:site_name" content="ThinkNest" />
         {blog?.createdAt && <meta property="article:published_time" content={new Date(blog.createdAt).toISOString()} />}
+        {blog?.updatedAt && <meta property="article:modified_time" content={new Date(blog.updatedAt).toISOString()} />}
         {blog?.category && <meta property="article:section" content={blog.category} />}
         {Array.isArray(blog?.tags) && blog.tags.map((tag) => (
           <meta key={tag} property="article:tag" content={tag} />
         ))}
         <meta name="twitter:card" content={blog?.featuredImage ? 'summary_large_image' : 'summary'} />
         <meta name="twitter:title" content={blog?.title || 'ThinkNest'} />
-        <meta name="twitter:description" content={blog?.description || 'Discover blogs about health, technology, lifestyle and food.'} />
+        <meta name="twitter:description" content={blog?.description || 'Discover thoughtful articles on technology, health, lifestyle, and food.'} />
         {blog?.featuredImage && <meta name="twitter:image" content={blog.featuredImage} />}
+        {blog && (
+          <script type="application/ld+json">
+            {JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'BlogPosting',
+              headline: blog.title,
+              description: blog.description,
+              image: blog.featuredImage ? [blog.featuredImage] : undefined,
+              datePublished: blog.createdAt,
+              dateModified: blog.updatedAt || blog.createdAt,
+              author: {
+                '@type': 'Person',
+                name: blog.author || 'ThinkNest Editorial Team',
+              },
+              publisher: {
+                '@type': 'Organization',
+                name: 'ThinkNest',
+                url: typeof window !== 'undefined' ? window.location.origin : 'https://think-nest-front-end.vercel.app',
+                logo: {
+                  '@type': 'ImageObject',
+                  url: `${typeof window !== 'undefined' ? window.location.origin : 'https://think-nest-front-end.vercel.app'}/favicon.ico`,
+                },
+              },
+              mainEntityOfPage: {
+                '@type': 'WebPage',
+                '@id': shareUrl,
+              },
+            })}
+          </script>
+        )}
       </Helmet>
 
-      {/* Reading progress */}
+      {/* Reading progress bar */}
       {!loading && !error && blog && (
-        <div className="fixed inset-x-0 top-16 z-40 h-0.5 bg-neutral-100 pointer-events-none">
-          <motion.div
-            className="h-full bg-gradient-to-r from-primary-400 to-emerald-400"
+        <div className="fixed inset-x-0 top-16 z-40 h-[2px] bg-paper-ink/8 pointer-events-none">
+          <div
+            className="h-full bg-primary-600 transition-[width] duration-75"
             style={{ width: `${scrollProgress}%` }}
-            transition={{ duration: 0.1 }}
           />
         </div>
       )}
 
-      <div className="max-w-3xl mx-auto px-5 sm:px-6 py-8 md:py-12" ref={contentRef}>
-        {/* Top bar */}
-        <motion.div
-          className="flex items-center justify-between mb-8"
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-        >
-          <motion.button
+      <div className="max-w-[920px] mx-auto px-6 sm:px-8 pt-8 pb-14 md:pt-12 md:pb-20">
+        {/* Top Utility Row */}
+        <div className="max-w-[680px] mx-auto flex items-center justify-between mb-8 md:mb-10">
+          <button
+            type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-500 hover:text-neutral-900 transition-colors"
-            whileHover={{ x: -3 }}
-            whileTap={{ scale: 0.95 }}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-paper-secondary hover:text-paper-ink transition-colors duration-150"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 19l-7-7 7-7" />
-            </svg>
-            Back
-          </motion.button>
+            <ChevronLeftIcon className="w-4 h-4" />
+            <span>Back to articles</span>
+          </button>
 
           <div className="flex items-center gap-1.5">
-            {navigator.share && (
-              <motion.button
-                onClick={() => handleShare('native')}
-                className="p-2 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-50 transition-all"
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                aria-label="Share" title="Share"
-              >
-                <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                </svg>
-              </motion.button>
+            {copiedLink && (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-primary-700 mr-1.5">
+                <CheckIcon className="w-3.5 h-3.5" />
+                Copied
+              </span>
             )}
-            <motion.button
+            {navigator.share && (
+              <button
+                type="button"
+                onClick={() => handleShare('native')}
+                className="w-9 h-9 rounded-[8px] flex items-center justify-center text-paper-secondary hover:text-paper-ink hover:bg-paper-raised/70 transition-colors duration-150"
+                aria-label="Share article"
+                title="Share article"
+              >
+                <ShareIcon className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
               onClick={() => handleShare('copy')}
-              className="p-2 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-50 transition-all"
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              aria-label="Copy link" title="Copy link"
+              className="w-9 h-9 rounded-[8px] flex items-center justify-center text-paper-secondary hover:text-paper-ink hover:bg-paper-raised/70 transition-colors duration-150"
+              aria-label="Copy link"
+              title="Copy link"
             >
-              <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-              </svg>
-            </motion.button>
+              <LinkIcon className="w-4 h-4" />
+            </button>
           </div>
-        </motion.div>
+        </div>
 
         {/* Loading skeleton */}
         {loading && (
-          <div className="space-y-6">
-            <div className="aspect-[16/9] bg-neutral-100 rounded-2xl animate-pulse" />
-            <div className="space-y-3">
-              <div className="h-5 bg-neutral-100 rounded-lg w-1/4 animate-pulse" />
-              <div className="h-10 bg-neutral-100 rounded-lg w-3/4 animate-pulse" />
-              <div className="h-4 bg-neutral-50 rounded-lg w-full animate-pulse" />
-              <div className="h-4 bg-neutral-50 rounded-lg w-5/6 animate-pulse" />
+          <div className="space-y-8">
+            <div className="max-w-[680px] mx-auto space-y-4">
+              <div className="h-4 bg-paper-raised rounded-[4px] w-1/4" />
+              <div className="h-10 bg-paper-raised rounded-[4px] w-5/6" />
+              <div className="h-5 bg-paper-raised/70 rounded-[4px] w-3/4" />
+            </div>
+            <div className="aspect-[16/9] bg-paper-raised rounded-[12px]" />
+            <div className="max-w-[680px] mx-auto space-y-3">
+              <div className="h-4 bg-paper-raised/70 rounded-[4px] w-full" />
+              <div className="h-4 bg-paper-raised/70 rounded-[4px] w-11/12" />
+              <div className="h-4 bg-paper-raised/70 rounded-[4px] w-4/5" />
             </div>
           </div>
         )}
 
         {/* Error */}
         {error && !loading && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="rounded-xl bg-red-50 border border-red-100 text-red-600 px-4 py-3 text-sm"
-          >
+          <div className="max-w-[680px] mx-auto rounded-[8px] bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm">
             {error}
-          </motion.div>
+          </div>
         )}
 
-        {/* Blog content */}
+        {/* Article */}
         {!loading && !error && blog && (
           <>
-            <motion.article
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-            >
-              {/* Featured image */}
-              <div className="relative overflow-hidden rounded-2xl bg-neutral-100 mb-8 shadow-card">
-                <div className="aspect-[16/9]">
-                  {blog?.featuredImage ? (
-                    <img
-                      src={blog.featuredImage}
-                      alt={blog?.title || 'Blog image'}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-neutral-50 to-neutral-100">
-                      <span className="text-5xl text-neutral-200 font-serif font-bold">T</span>
-                    </div>
-                  )}
-                </div>
-              </div>
+            <article ref={articleRef}>
+              {/* Editorial Header */}
+              <header className="max-w-[680px] mx-auto">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-5">
+                  <a
+                    href={`/#/category/${encodeURIComponent(blog?.category || 'General')}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (blog?.category) {
+                        window.location.hash = `#/category/${encodeURIComponent(blog.category)}`;
+                        window.scrollTo({ top: 0 });
+                      }
+                    }}
+                    className="inline-flex items-center gap-2 text-[13px] font-medium text-primary-700 hover:text-primary-800 transition-colors duration-150"
+                  >
+                    <span className="tn-rule" />
+                    <span>{blog?.category || 'General'}</span>
+                  </a>
 
-              {/* Category + Meta */}
-              <motion.div
-                className="flex flex-wrap items-center gap-3 mb-5"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.15 }}
-              >
-                <span className="px-3 py-1.5 rounded-lg bg-primary-50 text-primary-700 text-xs font-semibold border border-primary-100/50">
-                  {blog?.category || 'Blog'}
-                </span>
-                <div className="flex items-center gap-4 text-xs text-neutral-400">
                   {blog?.createdAt && (
-                    <span className="flex items-center gap-1">
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-paper-muted tabular-nums">
+                      <CalendarIcon className="w-3.5 h-3.5" />
                       {formatDate(blog.createdAt)}
                     </span>
                   )}
-                  {readingTime && <span>{readingTime} min read</span>}
-                  {blog?.views != null && <span>{blog.views} views</span>}
+
+                  {readingTime && (
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-paper-muted tabular-nums">
+                      <ClockIcon className="w-3.5 h-3.5" />
+                      {readingTime} min read
+                    </span>
+                  )}
+
+                  {blog?.views != null && (
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-paper-muted tabular-nums">
+                      <EyeIcon className="w-3.5 h-3.5" />
+                      {Number(blog.views).toLocaleString()} views
+                    </span>
+                  )}
                 </div>
-              </motion.div>
 
-              {/* Title */}
-              <motion.h1
-                className="tn-heading text-3xl sm:text-4xl md:text-5xl leading-tight mb-6"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-              >
-                {blog?.title}
-              </motion.h1>
+                <h1 className="tn-heading text-[34px] sm:text-[44px] md:text-[52px] leading-[1.08] tracking-[-0.025em]">
+                  {blog?.title}
+                </h1>
 
-              {/* Share */}
-              <motion.div
-                className="flex items-center gap-2 mb-8 pb-8 border-b border-neutral-100"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.3 }}
-              >
-                <span className="text-xs font-medium text-neutral-400 mr-1">Share</span>
-                {['twitter', 'linkedin'].map((platform) => (
-                  <motion.button
-                    key={platform}
-                    onClick={() => handleShare(platform)}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium text-neutral-600 bg-neutral-50 border border-neutral-100 hover:bg-white hover:border-neutral-200 hover:shadow-sm transition-all"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    {platform === 'twitter' ? 'X / Twitter' : 'LinkedIn'}
-                  </motion.button>
-                ))}
-              </motion.div>
+                {blog?.description && (
+                  <p className="mt-5 text-lg sm:text-[20px] text-paper-secondary leading-[1.55] font-normal">
+                    {blog.description}
+                  </p>
+                )}
 
-              {/* Content */}
-              <motion.div
-                className="blog-content prose-sm sm:prose-base lg:prose-lg max-w-none prose-neutral prose-headings:text-neutral-900 prose-a:text-primary-600 hover:prose-a:text-primary-700 prose-blockquote:border-primary-500 prose-img:rounded-xl prose-img:mx-auto"
-                dangerouslySetInnerHTML={{ __html: processContent(blog?.content) }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.35 }}
-              />
-
-              {/* Ad Placeholder Bottom */}
-              <motion.div
-                className="mt-12 p-6 rounded-2xl bg-neutral-50 border border-dashed border-neutral-200 text-center"
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                viewport={{ once: true }}
-              >
-                <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-2 block">Advertisement</span>
-                <div className="h-24 flex items-center justify-center text-sm text-neutral-400 font-medium">
-                  Sponsored Content Placement
-                </div>
-              </motion.div>
-
-              {/* Author Card */}
-              <motion.div
-                className="mt-16 p-8 rounded-3xl bg-neutral-900 text-white relative overflow-hidden"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-              >
-                <div className="absolute top-0 right-0 w-32 h-32 bg-primary-500/10 rounded-bl-[100px] blur-2xl" />
-                <div className="relative flex flex-col sm:flex-row items-center gap-6">
-                  <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary-400 to-emerald-500 flex items-center justify-center text-white text-2xl font-serif font-bold shadow-lg">
-                    TN
+                {/* Byline & Share Strip */}
+                <div className="mt-8 py-4 border-y border-paper-ink/10 flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <span className="w-9 h-9 rounded-full bg-paper-raised border border-paper-ink/10 flex items-center justify-center text-paper-ink font-medium text-sm">
+                      {(blog?.author || 'T').charAt(0).toUpperCase()}
+                    </span>
+                    <div>
+                      <div className="text-sm font-medium text-paper-ink">
+                        {blog?.author || 'ThinkNest Editorial Team'}
+                      </div>
+                      <div className="text-xs text-paper-muted">
+                        {blog?.updatedAt && new Date(blog.updatedAt).getTime() - new Date(blog.createdAt).getTime() > 86400000
+                          ? `Updated ${formatDate(blog.updatedAt)}`
+                          : 'ThinkNest'}
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-center sm:text-left">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-primary-400 mb-1 block">Author</span>
-                    <h3 className="text-xl font-bold mb-2">ThinkNest Editorial Team</h3>
-                    <p className="text-sm text-neutral-400 leading-relaxed max-w-lg">
-                      Professional writers and industry experts dedicated to bringing you the most thoughtful insights on technology, health, and modern living.
-                    </p>
-                    <div className="mt-4 flex items-center justify-center sm:justify-start gap-3">
-                      {['Twitter', 'LinkedIn'].map(s => (
-                        <a key={s} href="#" className="text-xs font-medium text-primary-400 hover:text-primary-300 transition-colors">{s}</a>
-                      ))}
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-paper-muted mr-1">Share</span>
+                    {['twitter', 'linkedin'].map((platform) => (
+                      <button
+                        key={platform}
+                        type="button"
+                        onClick={() => handleShare(platform)}
+                        className="h-8 px-3 rounded-[6px] text-xs font-medium text-paper-secondary bg-white border border-paper-ink/12 hover:border-paper-ink/25 hover:text-paper-ink transition-colors duration-150"
+                      >
+                        {platform === 'twitter' ? 'X / Twitter' : 'LinkedIn'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </header>
+
+              {/* Wide Lead Photograph Stage */}
+              {blog?.featuredImage && imageOk && (
+                <figure className="my-8 md:my-12">
+                  <div className="overflow-hidden rounded-[12px] bg-paper-raised border border-paper-ink/10 aspect-[16/9]">
+                    <img
+                      src={blog.featuredImage}
+                      alt={blog?.title || 'Article lead image'}
+                      className="w-full h-full object-cover"
+                      onError={() => setImageOk(false)}
+                    />
+                  </div>
+                </figure>
+              )}
+
+              {/* Focused Reading Column */}
+              <div className="max-w-[680px] mx-auto mt-8 md:mt-10">
+                <div
+                  className="blog-content"
+                  dangerouslySetInnerHTML={{ __html: processContent(blog?.content) }}
+                />
+
+                {/* Tags */}
+                {Array.isArray(blog?.tags) && blog.tags.length > 0 && (
+                  <div className="mt-10 pt-6 border-t border-paper-ink/8 flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-paper-muted mr-1">Topics</span>
+                    {blog.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="inline-flex items-center px-2.5 py-1 rounded-[6px] bg-paper-raised text-paper-secondary text-xs font-medium"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Author Bio Box */}
+                <div className="mt-12 p-6 sm:p-7 rounded-[12px] bg-paper-card border border-paper-ink/10">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                    <div className="w-11 h-11 rounded-[8px] bg-paper-ink text-paper-bg flex items-center justify-center text-lg font-serif font-medium shrink-0">
+                      {(blog?.author || 'T').charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-primary-700 mb-0.5">About the author</div>
+                      <h2 className="font-serif font-medium text-lg text-paper-ink mb-1">
+                        {blog?.author || 'ThinkNest Editorial Team'}
+                      </h2>
+                      <p className="text-sm text-paper-secondary leading-relaxed">
+                        Publishing thoughtful essays and practical reporting across technology, health, and everyday living on ThinkNest.
+                      </p>
                     </div>
                   </div>
                 </div>
-              </motion.div>
-            </motion.article>
+              </div>
+            </article>
 
-            {/* Related Posts */}
-            {!relatedLoading && relatedBlogs.length > 0 && (
-              <section className="mt-20 pt-10 border-t border-neutral-100">
-                <div className="flex items-center justify-between mb-8">
-                  <h2 className="tn-heading text-2xl">Related Articles</h2>
-                  <motion.button
-                    onClick={onBack}
-                    className="text-xs font-bold uppercase tracking-widest text-primary-600 hover:text-primary-700 transition-colors"
-                  >
-                    View All
-                  </motion.button>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {relatedBlogs.map((b, i) => (
-                    <BlogCard key={b._id} blog={b} index={i} />
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* Comments */}
-            <motion.section
-              className="mt-16 pt-10 border-t border-neutral-100"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5 }}
-            >
-              <div className="flex items-center justify-between gap-4 mb-8">
-                <h2 className="tn-heading text-xl sm:text-2xl">Comments</h2>
-                <span className="text-xs text-neutral-400 font-medium bg-neutral-50 px-2.5 py-1 rounded-lg">{comments.length} total</span>
+            {/* Comments Section */}
+            <section className="max-w-[680px] mx-auto mt-14 pt-10 border-t border-paper-ink/10">
+              <div className="flex items-center justify-between gap-4 mb-6">
+                <h2 className="tn-heading text-2xl">Discussion</h2>
+                <span className="font-mono text-xs text-paper-muted tabular-nums">
+                  {comments.length} {comments.length === 1 ? 'comment' : 'comments'}
+                </span>
               </div>
 
               <form onSubmit={submitComment} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <input name="name" value={commentForm.name} onChange={onCommentChange} placeholder="Your name" className="tn-input" disabled={commentStatus === 'loading'} required />
-                <input name="email" type="email" value={commentForm.email} onChange={onCommentChange} placeholder="you@example.com" className="tn-input" disabled={commentStatus === 'loading'} required />
-                <textarea name="comment" value={commentForm.comment} onChange={onCommentChange} placeholder="Write a comment..." rows={4} className="sm:col-span-2 tn-textarea" disabled={commentStatus === 'loading'} required />
-                <div className="sm:col-span-2 flex items-center gap-3">
-                  <motion.button
-                    type="submit" disabled={commentStatus === 'loading'}
+                <input
+                  name="name"
+                  value={commentForm.name}
+                  onChange={onCommentChange}
+                  placeholder="Your name"
+                  aria-label="Your name"
+                  className="tn-input"
+                  disabled={commentStatus === 'loading'}
+                  required
+                />
+                <input
+                  name="email"
+                  type="email"
+                  value={commentForm.email}
+                  onChange={onCommentChange}
+                  placeholder="you@example.com"
+                  aria-label="Email address"
+                  className="tn-input"
+                  disabled={commentStatus === 'loading'}
+                  required
+                />
+                <textarea
+                  name="comment"
+                  value={commentForm.comment}
+                  onChange={onCommentChange}
+                  placeholder="Share your thoughts on this article"
+                  aria-label="Comment"
+                  rows={4}
+                  className="sm:col-span-2 tn-textarea"
+                  disabled={commentStatus === 'loading'}
+                  required
+                />
+                <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    disabled={commentStatus === 'loading'}
                     className="tn-btn-primary"
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
                   >
-                    {commentStatus === 'loading' ? 'Posting\u2026' : 'Post Comment'}
-                  </motion.button>
-                  <AnimatePresence>
-                    {commentMessage && (
-                      <motion.span
-                        initial={{ opacity: 0, x: -5 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0 }}
-                        className={`text-sm font-medium ${commentStatus === 'error' ? 'text-red-600' : 'text-primary-600'}`}
-                      >
-                        {commentMessage}
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
+                    {commentStatus === 'loading' ? 'Posting…' : 'Post comment'}
+                  </button>
+                  {commentMessage && (
+                    <span
+                      className={`text-sm font-medium ${
+                        commentStatus === 'error' ? 'text-red-700' : 'text-primary-700'
+                      }`}
+                    >
+                      {commentMessage}
+                    </span>
+                  )}
                 </div>
               </form>
 
-              <div className="mt-8 space-y-4">
-                {commentsLoading && <div className="text-sm text-neutral-400">Loading comments\u2026</div>}
-                {!commentsLoading && comments.length === 0 && (
-                  <div className="text-sm text-neutral-400 text-center py-8">No comments yet. Be the first to comment.</div>
+              <div className="mt-8 space-y-3">
+                {commentsLoading && (
+                  <div className="text-sm text-paper-muted">Loading comments…</div>
                 )}
-                {comments.map((c, i) => (
-                  <motion.div
+                {!commentsLoading && comments.length === 0 && (
+                  <div className="text-sm text-paper-muted py-6 border-t border-paper-ink/8">
+                    No comments yet. Start the discussion above.
+                  </div>
+                )}
+                {comments.map((c) => (
+                  <div
                     key={c._id}
-                    className="p-5 rounded-xl bg-neutral-50/70 border border-neutral-100 hover:border-neutral-200 transition-colors"
-                    initial={{ opacity: 0, y: 10 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.05, duration: 0.3 }}
+                    className="p-5 rounded-[12px] bg-white border border-paper-ink/10"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${avatarColors[i % avatarColors.length]}`}>
+                        <span className="w-7 h-7 rounded-full bg-paper-raised border border-paper-ink/10 flex items-center justify-center text-xs font-medium text-paper-ink">
                           {(c.name || 'A').charAt(0).toUpperCase()}
-                        </div>
-                        <span className="font-semibold text-sm text-neutral-800">{c.name || 'Anonymous'}</span>
+                        </span>
+                        <span className="font-medium text-sm text-paper-ink">
+                          {c.name || 'Anonymous'}
+                        </span>
                       </div>
                       {c.createdAt && (
-                        <span className="text-xs text-neutral-400">
-                          {new Date(c.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                        <span className="font-mono text-xs text-paper-muted tabular-nums">
+                          {new Date(c.createdAt).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })}
                         </span>
                       )}
                     </div>
-                    <p className="mt-2.5 text-sm text-neutral-600 leading-relaxed whitespace-pre-line">{c.comment}</p>
-                  </motion.div>
+                    <p className="mt-3 text-sm text-paper-secondary leading-relaxed whitespace-pre-line">
+                      {c.comment}
+                    </p>
+                  </div>
                 ))}
               </div>
-            </motion.section>
+            </section>
 
-            {/* Explore more CTA */}
-            <motion.div
-              className="mt-16 p-8 rounded-2xl bg-gradient-to-br from-neutral-50 to-primary-50/30 border border-neutral-100 text-center"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5 }}
-            >
-              <div className="w-12 h-12 rounded-full bg-white border border-neutral-200 shadow-sm flex items-center justify-center mx-auto mb-4">
-                <svg className="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                </svg>
+            {/* Explore More CTA */}
+            <div className="max-w-[680px] mx-auto mt-14 p-8 rounded-[12px] bg-paper-card border border-paper-ink/10 text-center">
+              <div className="w-10 h-10 rounded-[8px] bg-paper-raised text-primary-700 flex items-center justify-center mx-auto mb-3">
+                <BookOpenIcon className="w-[18px] h-[18px]" />
               </div>
-              <h3 className="tn-heading text-xl mb-2">Enjoyed this article?</h3>
-              <p className="text-sm text-neutral-500 mb-5 max-w-sm mx-auto">Discover more stories and insights on ThinkNest.</p>
-              <motion.button
-                onClick={onBack}
-                className="tn-btn-primary"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-              >
-                Explore More Articles
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                </svg>
-              </motion.button>
-            </motion.div>
+              <h3 className="tn-heading text-xl mb-1.5">Keep reading</h3>
+              <p className="text-sm text-paper-secondary mb-5 max-w-sm mx-auto">
+                Return to the archive to explore more articles on ThinkNest.
+              </p>
+              <button type="button" onClick={onBack} className="tn-btn-primary">
+                <span>All articles</span>
+                <ArrowRightIcon className="w-4 h-4" />
+              </button>
+            </div>
           </>
         )}
       </div>
+
+      {/* Related Articles */}
+      {!loading && !error && blog && !relatedLoading && relatedBlogs.length > 0 && (
+        <section className="border-t border-paper-ink/8 bg-paper-card">
+          <div className="tn-container py-12 md:py-16">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <div className="tn-label mb-1.5">
+                  <span className="tn-rule" />
+                  <span>More in {blog?.category}</span>
+                </div>
+                <h2 className="tn-heading text-2xl">Related articles</h2>
+              </div>
+              <button
+                type="button"
+                onClick={onBack}
+                className="text-sm font-medium text-primary-700 hover:text-primary-800 transition-colors duration-150"
+              >
+                View all
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {relatedBlogs.map((b) => (
+                <BlogCard key={b._id} blog={b} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import { adminLogin } from '../services/api';
 
 export default function AdminLogin() {
@@ -33,23 +32,30 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center bg-slate-50 py-12 px-4">
-      <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.95 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.4, ease: 'easeOut' }}
-        className="w-full max-w-md rounded-2xl bg-white/90 backdrop-blur-xl shadow-soft border border-slate-200/80 p-6 sm:p-8"
-      >
-        <div className="mb-6 text-center">
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Admin Login</h1>
-          <p className="mt-2 text-sm text-slate-500">
-            Sign in to manage ThinkNest content.
+    <div className="flex-1 flex items-center justify-center bg-graphite-bg py-12 px-4 min-h-screen">
+      <div className="w-full max-w-md rounded-[12px] bg-white border border-neutral-200 shadow-card p-6 sm:p-8">
+        <div className="mb-6">
+          <div className="flex items-center gap-2.5 mb-5">
+            <span className="w-7 h-7 rounded-[6px] bg-primary-600 flex items-center justify-center text-white font-serif font-medium text-base leading-none">
+              T
+            </span>
+            <span className="text-[17px] font-serif font-medium text-graphite-ink">ThinkNest</span>
+            <span className="font-mono text-[11px] text-graphite-muted bg-graphite-raised px-2 py-0.5 rounded-[4px]">
+              Admin
+            </span>
+          </div>
+
+          <h1 className="font-serif font-medium text-2xl sm:text-3xl text-graphite-ink tracking-[-0.02em]">
+            Sign in
+          </h1>
+          <p className="mt-1.5 text-sm text-graphite-secondary">
+            Manage articles, reader comments, subscribers, and messages.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="admin-email" className="block text-sm font-medium text-slate-700 mb-1.5">
+            <label htmlFor="admin-email" className="block text-xs font-medium text-graphite-ink mb-1.5">
               Email
             </label>
             <input
@@ -58,7 +64,7 @@ export default function AdminLogin() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="tn-input"
+              className="admin-input"
               placeholder="admin@thinknest.com"
               disabled={loading}
               required
@@ -66,7 +72,7 @@ export default function AdminLogin() {
           </div>
 
           <div>
-            <label htmlFor="admin-password" className="block text-sm font-medium text-slate-700 mb-1.5">
+            <label htmlFor="admin-password" className="block text-xs font-medium text-graphite-ink mb-1.5">
               Password
             </label>
             <input
@@ -75,31 +81,37 @@ export default function AdminLogin() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="tn-input"
-              placeholder="••••••••"
+              className="admin-input"
+              placeholder="Enter password"
               disabled={loading}
               required
             />
           </div>
 
           {error && (
-            <div className="text-sm text-red-600 bg-red-50/80 border border-red-200/70 rounded-xl px-3 py-2">
+            <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-[8px] px-3.5 py-2.5">
               {error}
             </div>
           )}
 
-          <motion.button
+          <button
             type="submit"
             disabled={loading}
-            whileHover={{ scale: loading ? 1 : 1.02 }}
-            whileTap={{ scale: loading ? 1 : 0.97 }}
-            className="w-full inline-flex items-center justify-center px-4 py-3 rounded-2xl bg-primary-600 text-white font-semibold hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-all disabled:opacity-70 disabled:cursor-not-allowed"
+            className="w-full h-10 rounded-[8px] bg-graphite-ink text-white text-sm font-medium hover:bg-neutral-800 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-primary-600/25 focus:ring-offset-2 transition-[background-color,transform] duration-150 ease-editorial disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {loading ? 'Logging in…' : 'Login'}
-          </motion.button>
+            {loading ? 'Signing in…' : 'Sign in'}
+          </button>
         </form>
-      </motion.div>
+
+        <div className="mt-6 pt-5 border-t border-neutral-100 text-center">
+          <a
+            href="/#/"
+            className="text-xs text-graphite-muted hover:text-graphite-ink transition-colors duration-150"
+          >
+            Return to ThinkNest
+          </a>
+        </div>
+      </div>
     </div>
   );
 }
-

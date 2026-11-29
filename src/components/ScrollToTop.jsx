@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowUpIcon } from './Icons';
 
 export default function ScrollToTop() {
   const [visible, setVisible] = useState(false);
@@ -10,23 +10,16 @@ export default function ScrollToTop() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  if (!visible) return null;
+
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.button
-          initial={{ opacity: 0, scale: 0.8, y: 10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.8, y: 10 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="fixed bottom-6 right-6 z-50 w-11 h-11 rounded-full bg-neutral-900 text-white shadow-xl shadow-neutral-900/20 flex items-center justify-center hover:bg-neutral-800 hover:shadow-2xl active:scale-90 transition-all duration-200 group"
-          aria-label="Scroll to top"
-        >
-          <svg className="w-4.5 h-4.5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
-          </svg>
-        </motion.button>
-      )}
-    </AnimatePresence>
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      className="fixed bottom-6 right-6 z-40 w-10 h-10 rounded-[8px] bg-paper-ink text-paper-bg shadow-elevated flex items-center justify-center hover:bg-neutral-800 active:scale-[0.98] transition-[background-color,transform] duration-150 ease-editorial"
+      aria-label="Scroll to top"
+    >
+      <ArrowUpIcon className="w-4 h-4" />
+    </button>
   );
 }
