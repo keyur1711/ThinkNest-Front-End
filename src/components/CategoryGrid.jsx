@@ -52,7 +52,12 @@ const categories = [
 export default function CategoryGrid() {
   const handleClick = (name) => {
     window.location.hash = `#/category/${encodeURIComponent(name)}`;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => {
+      const el = document.getElementById('articles-section');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+      }
+    }, 60);
   };
 
   return (

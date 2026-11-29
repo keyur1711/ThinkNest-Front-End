@@ -1,9 +1,8 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { getBlogs } from './services/api';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
 import ClickSpark from './components/reactbits/ClickSpark';
-import Particles from './components/reactbits/Particles';
 import MouseGlow from './components/reactbits/MouseGlow';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -12,14 +11,6 @@ import LatestBlogs from './components/LatestBlogs';
 import TrendingBlogs from './components/TrendingBlogs';
 import Newsletter from './components/Newsletter';
 import ContactSection from './components/ContactSection';
-import BlogDetailsPage from './components/BlogDetailsPage';
-import AdminLogin from './components/AdminLogin';
-import AdminDashboard from './components/AdminDashboard';
-import AdminBlogs from './components/AdminBlogs';
-import AdminCreateBlog from './components/AdminCreateBlog';
-import AdminComments from './components/AdminComments';
-import AdminSubscribers from './components/AdminSubscribers';
-import AdminMessages from './components/AdminMessages';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
 import TopicMarquee from './components/TopicMarquee';
@@ -29,6 +20,25 @@ import Divider from './components/Divider';
 import CategoryGrid from './components/CategoryGrid';
 import Statistics from './components/Statistics';
 import AuthorHighlight from './components/AuthorHighlight';
+
+// Code-split heavy routes for instant landing page load & production optimization
+const BlogDetailsPage = lazy(() => import('./components/BlogDetailsPage'));
+const AdminLogin = lazy(() => import('./components/AdminLogin'));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
+const AdminBlogs = lazy(() => import('./components/AdminBlogs'));
+const AdminCreateBlog = lazy(() => import('./components/AdminCreateBlog'));
+const AdminComments = lazy(() => import('./components/AdminComments'));
+const AdminSubscribers = lazy(() => import('./components/AdminSubscribers'));
+const AdminMessages = lazy(() => import('./components/AdminMessages'));
+
+function PageLoadingFallback() {
+  return (
+    <div className="min-h-[60vh] flex flex-col items-center justify-center p-8">
+      <div className="w-10 h-10 border-3 border-primary-200 border-t-primary-600 rounded-full animate-spin mb-4" />
+      <p className="text-sm font-medium text-neutral-500">Loading ThinkNest...</p>
+    </div>
+  );
+}
 
 function App() {
   const [blogs, setBlogs] = useState([]);
@@ -138,19 +148,33 @@ function App() {
       .finally(() => setLoading(false));
   }, [params]);
 
+  const handleResetFilters = () => {
+    setSearch('');
+    setCategory('');
+    window.location.hash = '#/';
+  };
+
+  const handleSelectTopic = (topic) => {
+    setSearch(topic);
+    const el = document.getElementById('articles-section');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   const displayBlogs = useMemo(() => {
     if (blogs.length === 0) return [];
-    if (blogs.length >= 12) return blogs;
-    // Duplicate mock data to ensure front page looks professional/full
+    if (blogs.length >= 12 || search || category) return blogs;
+    // Duplicate mock data only for empty homepage state when no search/category filter is active
     const repeated = [];
     while (repeated.length < 13) {
       repeated.push(...blogs);
     }
     return repeated.slice(0, 13);
-  }, [blogs]);
+  }, [blogs, search, category]);
 
-  const featured = displayBlogs[0] || null;
-  const latest = displayBlogs.slice(featured ? 1 : 0, (featured ? 13 : 12));
+  const featured = (!search && !category) ? (displayBlogs[0] || null) : null;
+  const latest = (search || category) ? blogs : displayBlogs.slice(featured ? 1 : 0, 13);
   const latestForTrending = blogs;
 
   return (
@@ -196,63 +220,62 @@ function App() {
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.35, ease: 'easeOut' }}
         >
-          {route.name === 'blog' ? (
-            <BlogDetailsPage
-              slug={route.slug}
-              onBack={() => {
-                window.location.hash = '#/';
-              }}
-            />
-          ) : route.name === 'adminLogin' ? (
-            <AdminLogin />
-          ) : route.name === 'adminDashboard' ? (
-            <AdminDashboard />
-          ) : route.name === 'adminBlogs' ? (
-            <AdminBlogs />
-          ) : route.name === 'adminCreateBlog' ? (
-            <AdminCreateBlog />
-          ) : route.name === 'adminComments' ? (
-            <AdminComments />
-          ) : route.name === 'adminSubscribers' ? (
-            <AdminSubscribers />
-          ) : route.name === 'adminMessages' ? (
-            <AdminMessages />
-          ) : (
-            <>
-              <MouseGlow size={550} glowColor="rgba(34, 197, 94, 0.08)" glowSecondary="rgba(16, 185, 129, 0.03)" />
-              <Particles
-                particleColors={['#22c55e', '#16a34a', '#86efac', '#10b981', '#34d399']}
-                particleCount={65}
-                speed={0.4}
-                mouseRadius={160}
-                connectLines={true}
-                lineColor="rgba(34, 197, 94, 0.10)"
-                mouseLineColor="rgba(22, 163, 74, 0.25)"
+          <Suspense fallback={<PageLoadingFallback />}>
+            {route.name === 'blog' ? (
+              <BlogDetailsPage
+                slug={route.slug}
+                onBack={() => {
+                  window.location.hash = '#/';
+                }}
               />
-              <Hero onSearch={setSearch} category={category} />
-              {error && (
-                <div className="tn-container py-4 w-full">
-                  <p className="text-red-600 bg-red-50 rounded-xl px-4 py-3 text-sm border border-red-100">
-                    {error}
-                  </p>
-                </div>
-              )}
-              <FeaturedBlog blog={featured} />
-              <CategoryGrid />
-              <Divider />
-              <LatestBlogs blogs={latest} loading={loading} />
-              <Statistics />
-              <Divider />
-              <TrendingBlogs />
-              <TopicMarquee />
-              <AuthorHighlight />
-              <WhyThinkNest />
-              <Testimonials />
-              <Newsletter />
-              <Divider />
-              <ContactSection />
-            </>
-          )}
+            ) : route.name === 'adminLogin' ? (
+              <AdminLogin />
+            ) : route.name === 'adminDashboard' ? (
+              <AdminDashboard />
+            ) : route.name === 'adminBlogs' ? (
+              <AdminBlogs />
+            ) : route.name === 'adminCreateBlog' ? (
+              <AdminCreateBlog />
+            ) : route.name === 'adminComments' ? (
+              <AdminComments />
+            ) : route.name === 'adminSubscribers' ? (
+              <AdminSubscribers />
+            ) : route.name === 'adminMessages' ? (
+              <AdminMessages />
+            ) : (
+              <>
+                <MouseGlow size={550} glowColor="rgba(34, 197, 94, 0.08)" glowSecondary="rgba(16, 185, 129, 0.03)" />
+                <Hero onSearch={setSearch} category={category} />
+                {error && (
+                  <div className="tn-container py-4 w-full">
+                    <p className="text-red-600 bg-red-50 rounded-xl px-4 py-3 text-sm border border-red-100">
+                      {error}
+                    </p>
+                  </div>
+                )}
+                {featured && <FeaturedBlog blog={featured} />}
+                <CategoryGrid />
+                <Divider />
+                <LatestBlogs
+                  blogs={latest}
+                  loading={loading}
+                  search={search}
+                  category={category}
+                  onResetFilters={handleResetFilters}
+                />
+                <Statistics />
+                <Divider />
+                <TrendingBlogs />
+                <TopicMarquee onSelectTopic={handleSelectTopic} />
+                <AuthorHighlight />
+                <WhyThinkNest />
+                <Testimonials />
+                <Newsletter />
+                <Divider />
+                <ContactSection />
+              </>
+            )}
+          </Suspense>
         </motion.div>
       </AnimatePresence>
       {!route.name.startsWith('admin') && <Footer />}

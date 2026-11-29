@@ -72,6 +72,7 @@ export default function BlogDetailsPage({ slug, onBack }) {
   const shareUrl = useMemo(() => window.location.href, [slug]);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
     let alive = true;
     setLoading(true);
     setError(null);

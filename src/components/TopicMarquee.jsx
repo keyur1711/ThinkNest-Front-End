@@ -7,29 +7,33 @@ const TOPICS = [
   'Cooking Recipes', 'Personal Finance', 'UI/UX Design', 'Travel Stories',
 ];
 
-function MarqueeRow({ items, direction = 'left', speed = 30 }) {
+function MarqueeRow({ items, direction = 'left', speed = 30, onSelectTopic }) {
   const doubled = [...items, ...items];
   return (
     <div className="overflow-hidden relative">
       <motion.div
-        className="flex gap-3 whitespace-nowrap"
+        className="flex gap-3 whitespace-nowrap py-1"
         animate={{ x: direction === 'left' ? ['0%', '-50%'] : ['-50%', '0%'] }}
         transition={{ x: { duration: speed, repeat: Infinity, ease: 'linear' } }}
       >
         {doubled.map((topic, i) => (
-          <span
+          <button
             key={`${topic}-${i}`}
-            className="inline-flex items-center px-4 py-2 rounded-full bg-white/80 backdrop-blur-sm border border-primary-100/60 text-sm text-neutral-700 font-medium shadow-sm hover:border-primary-300 hover:text-primary-700 hover:bg-primary-50 hover:shadow-md transition-all duration-200 cursor-default select-none"
+            type="button"
+            onClick={() => onSelectTopic && onSelectTopic(topic)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/85 backdrop-blur-sm border border-primary-100/70 text-sm text-neutral-700 font-medium shadow-sm hover:border-primary-400 hover:text-primary-700 hover:bg-primary-50/90 hover:shadow-md transition-all duration-200 cursor-pointer select-none active:scale-95 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+            title={`Explore stories about ${topic}`}
           >
+            <span className="text-primary-500 text-xs font-bold">#</span>
             {topic}
-          </span>
+          </button>
         ))}
       </motion.div>
     </div>
   );
 }
 
-export default function TopicMarquee() {
+export default function TopicMarquee({ onSelectTopic }) {
   const firstHalf = TOPICS.slice(0, Math.ceil(TOPICS.length / 2));
   const secondHalf = TOPICS.slice(Math.ceil(TOPICS.length / 2));
 
@@ -51,10 +55,11 @@ export default function TopicMarquee() {
           Explore Topics
         </div>
         <h2 className="tn-heading text-2xl md:text-3xl">What interests you?</h2>
+        <p className="text-neutral-500 text-xs sm:text-sm mt-1">Click any topic to browse related stories</p>
       </div>
       <div className="space-y-3">
-        <MarqueeRow items={firstHalf} direction="left" speed={35} />
-        <MarqueeRow items={secondHalf} direction="right" speed={40} />
+        <MarqueeRow items={firstHalf} direction="left" speed={35} onSelectTopic={onSelectTopic} />
+        <MarqueeRow items={secondHalf} direction="right" speed={40} onSelectTopic={onSelectTopic} />
       </div>
     </motion.section>
   );

@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import BlurText from './reactbits/BlurText';
 import ShinyText from './reactbits/ShinyText';
-import CountUp from './reactbits/CountUp';
 import Magnet from './reactbits/Magnet';
-import Squares from './reactbits/Squares';
 import Aurora from './reactbits/Aurora';
 import BorderBeam from './reactbits/BorderBeam';
 import SwarmCursor from './reactbits/SwarmCursor';
@@ -36,6 +34,15 @@ export default function Hero({ onSearch, category }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (onSearch) onSearch(query.trim());
+    const el = document.getElementById('articles-section');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleClear = () => {
+    setQuery('');
+    if (onSearch) onSearch('');
   };
 
   const handleCategoryClick = (cat) => {
@@ -44,6 +51,10 @@ export default function Hero({ onSearch, category }) {
     } else {
       window.location.hash = `#/category/${encodeURIComponent(cat)}`;
     }
+    setTimeout(() => {
+      const el = document.getElementById('articles-section');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
   };
 
   return (
@@ -59,17 +70,6 @@ export default function Hero({ onSearch, category }) {
       <div className="absolute top-20 right-[15%] w-56 h-56 bg-amber-200/25 rounded-full blur-3xl animate-float-delay" />
       <div className="absolute -bottom-20 left-1/2 -translate-x-1/2 w-96 h-40 bg-emerald-200/30 rounded-full blur-3xl" />
       <div className="absolute top-1/2 right-[5%] w-40 h-40 bg-rose-200/20 rounded-full blur-3xl animate-float" />
-
-      {/* Dot pattern replaced with React Bits Squares interactive canvas */}
-      <div className="absolute inset-0 opacity-60 pointer-events-auto">
-        <Squares
-          direction="diagonal"
-          speed={0.35}
-          squareSize={46}
-          borderColor="rgba(16, 185, 129, 0.08)"
-          hoverFillColor="rgba(34, 197, 94, 0.16)"
-        />
-      </div>
 
       {/* React Bits SwarmCursor Component */}
       <SwarmCursor
@@ -218,9 +218,21 @@ export default function Hero({ onSearch, category }) {
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
-              placeholder="Search articles..."
-              className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white border border-neutral-200/80 text-sm text-neutral-800 placeholder-neutral-400 focus:border-primary-400 focus:outline-none transition-all"
+              placeholder="Search articles, topics, keywords..."
+              className="w-full pl-12 pr-12 py-4 rounded-2xl bg-white border border-neutral-200/80 text-sm text-neutral-800 placeholder-neutral-400 focus:border-primary-400 focus:outline-none transition-all"
             />
+            {query && (
+              <button
+                type="button"
+                onClick={handleClear}
+                className="absolute inset-y-0 right-0 pr-4 flex items-center text-neutral-400 hover:text-neutral-700 transition-colors"
+                title="Clear search"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            )}
           </motion.div>
         </motion.form>
 
@@ -252,27 +264,6 @@ export default function Hero({ onSearch, category }) {
                 {cat}
               </motion.button>
             </Magnet>
-          ))}
-        </motion.div>
-
-        {/* Stats row */}
-        <motion.div
-          className="mt-14 flex items-center justify-center gap-8 sm:gap-12"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.7 }}
-        >
-          {[
-            { label: 'Articles', to: 100, suffix: '+', color: 'text-primary-600' },
-            { label: 'Readers', to: 10, suffix: 'K+', color: 'text-emerald-600' },
-            { label: 'Categories', to: 5, suffix: '+', color: 'text-amber-600' },
-          ].map((stat) => (
-            <div key={stat.label} className="text-center">
-              <div className={`text-lg sm:text-xl font-bold ${stat.color}`}>
-                <CountUp to={stat.to} suffix={stat.suffix} duration={2} />
-              </div>
-              <div className="text-xs text-neutral-500 mt-0.5 font-medium">{stat.label}</div>
-            </div>
           ))}
         </motion.div>
       </div>

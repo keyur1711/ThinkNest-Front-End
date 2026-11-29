@@ -2,12 +2,12 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>http://localhost:5173/</loc>
-    <lastmod>2026-11-23T16:49:29.178Z</lastmod>
+    <lastmod>2026-11-29T14:16:47.004Z</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>http://localhost:5173/blog/how-artificial-intelligence-is-changing-the-way-we-work-learn-and-create</loc>
-    <lastmod>2026-11-23T16:44:59.326Z</lastmod>
+    <lastmod>2026-11-29T13:38:29.919Z</lastmod>
     <priority>0.8</priority>
   </url>
 </urlset>
