@@ -1,12 +1,30 @@
-import { useEffect, useState } from 'react';
-import { getBlogs, getCommentsByBlog, deleteComment } from '../services/api';
+import { useEffect, useMemo, useState } from 'react';
+import { Helmet } from 'react-helmet-async';
+import { getAllComments, deleteComment } from '../services/api';
 import AdminLayout from './AdminLayout';
+import { MessageSquareIcon } from './Icons';
+import {
+  Badge,
+  Button,
+  ConfirmModal,
+  EmptyState,
+  Notice,
+  Pagination,
+  SearchInput,
+  Toast,
+} from './UI';
+
+const PAGE_SIZE = 10;
 
 export default function AdminComments() {
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [deletingId, setDeletingId] = useState(null);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [confirmComment, setConfirmComment] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [toast, setToast] = useState({ message: '', tone: 'success' });
 
   useEffect(() => {
     const loadAllComments = async () => {
@@ -14,35 +32,11 @@ export default function AdminComments() {
         setLoading(true);
         setError('');
 
-        const blogsRes = await getBlogs({ page: 1, limit: 100 });
-        if (!blogsRes?.success || !Array.isArray(blogsRes?.data)) {
-          throw new Error(blogsRes?.message || 'Failed to load blogs');
+        const res = await getAllComments();
+        if (!res?.success || !Array.isArray(res?.data)) {
+          throw new Error(res?.message || 'Failed to load comments');
         }
-
-        const all = [];
-        await Promise.all(
-          blogsRes.data
-            .filter((b) => b._id)
-            .map(async (blog) => {
-              try {
-                const res = await getCommentsByBlog(blog._id);
-                if (res?.success && Array.isArray(res?.data)) {
-                  res.data.forEach((c) => {
-                    all.push({
-                      ...c,
-                      blogId: c.blogId || c.blog || blog._id,
-                      blogTitle: blog.title || '',
-                    });
-                  });
-                }
-              } catch {
-                // skip per-blog failures
-              }
-            })
-        );
-
-        all.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-        setComments(all);
+        setComments(res.data);
       } catch (err) {
         setError(err?.message || 'Failed to load comments');
       } finally {
@@ -53,28 +47,50 @@ export default function AdminComments() {
     loadAllComments();
   }, []);
 
-  const handleDelete = async (id) => {
-    if (!id) return;
-    const confirm = window.confirm('Are you sure you want to delete this comment?');
-    if (!confirm) return;
+  const filteredComments = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return comments;
+    return comments.filter(
+      (c) =>
+        (c.name && c.name.toLowerCase().includes(q)) ||
+        (c.email && c.email.toLowerCase().includes(q)) ||
+        (c.comment && c.comment.toLowerCase().includes(q)) ||
+        (c.blogTitle && c.blogTitle.toLowerCase().includes(q))
+    );
+  }, [comments, search]);
 
-    setDeletingId(id);
+  const totalPages = Math.max(1, Math.ceil(filteredComments.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pagedComments = filteredComments.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  const handleConfirmDelete = async () => {
+    if (!confirmComment?._id) return;
+    setDeleting(true);
     try {
-      const res = await deleteComment(id);
+      const res = await deleteComment(confirmComment._id);
       if (res?.success) {
-        setComments((prev) => prev.filter((c) => c._id !== id));
+        setComments((prev) => prev.filter((c) => c._id !== confirmComment._id));
+        setToast({ message: 'Comment deleted.', tone: 'success' });
+        setConfirmComment(null);
       } else {
-        alert(res?.message || 'Failed to delete comment');
+        setToast({ message: res?.message || 'Failed to delete comment.', tone: 'error' });
       }
     } catch (err) {
-      alert(err?.message || 'Failed to delete comment');
+      setToast({ message: err?.message || 'Failed to delete comment.', tone: 'error' });
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   };
 
   return (
     <AdminLayout>
+      <Helmet>
+        <title>Comments - ThinkNest Admin</title>
+      </Helmet>
+
       <div className="max-w-6xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
@@ -86,17 +102,26 @@ export default function AdminComments() {
             </p>
           </div>
           {!loading && (
-            <span className="font-mono text-xs text-graphite-secondary bg-neutral-100 px-2.5 py-1 rounded-[6px] tabular-nums self-start sm:self-auto">
-              {comments.length} total
-            </span>
+            <Badge variant="neutral" className="font-mono tabular-nums self-start sm:self-auto">
+              {filteredComments.length} {filteredComments.length === 1 ? 'comment' : 'comments'}
+            </Badge>
           )}
         </div>
 
-        {error && (
-          <div className="mb-4 rounded-[8px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        <div className="mb-5">
+          <SearchInput
+            value={search}
+            onChange={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
+            placeholder="Search by reader, email, comment, or article"
+            ariaLabel="Search comments"
+            theme="graphite"
+          />
+        </div>
+
+        {error && <Notice tone="error" className="mb-4">{error}</Notice>}
 
         {/* Desktop Table */}
         <div className="hidden md:block overflow-x-auto rounded-[12px] border border-neutral-200 bg-white">
@@ -113,19 +138,35 @@ export default function AdminComments() {
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {loading ? (
+                [1, 2, 3, 4].map((i) => (
+                  <tr key={i}>
+                    <td colSpan={6} className="px-5 py-3.5">
+                      <div className="h-4 bg-neutral-100 rounded-[4px] w-3/4" />
+                    </td>
+                  </tr>
+                ))
+              ) : pagedComments.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-6 text-center text-graphite-muted">
-                    Loading comments…
-                  </td>
-                </tr>
-              ) : comments.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-5 py-6 text-center text-graphite-muted">
-                    No comments found.
+                  <td colSpan={6} className="p-6">
+                    <EmptyState
+                      theme="graphite"
+                      icon={<MessageSquareIcon className="w-[18px] h-[18px]" />}
+                      title="No comments found"
+                      description={
+                        search ? 'No comments match your search.' : 'Reader comments will appear here.'
+                      }
+                      action={
+                        search && (
+                          <Button variant="graphiteSecondary" size="sm" onClick={() => setSearch('')}>
+                            Clear search
+                          </Button>
+                        )
+                      }
+                    />
                   </td>
                 </tr>
               ) : (
-                comments.map((comment) => (
+                pagedComments.map((comment) => (
                   <tr key={comment._id} className="hover:bg-neutral-50/70 transition-colors duration-150">
                     <td className="px-5 py-3.5 align-top whitespace-nowrap font-medium text-graphite-ink">
                       {comment.name || '—'}
@@ -149,14 +190,9 @@ export default function AdminComments() {
                         : '—'}
                     </td>
                     <td className="px-5 py-3.5 align-top text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(comment._id)}
-                        disabled={deletingId === comment._id}
-                        className="h-8 px-2.5 rounded-[6px] border border-red-200 text-red-600 text-xs font-medium hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors duration-150"
-                      >
-                        {deletingId === comment._id ? 'Deleting…' : 'Delete'}
-                      </button>
+                      <Button variant="danger" size="sm" onClick={() => setConfirmComment(comment)}>
+                        Delete
+                      </Button>
                     </td>
                   </tr>
                 ))
@@ -168,15 +204,21 @@ export default function AdminComments() {
         {/* Mobile Cards */}
         <div className="md:hidden space-y-3">
           {loading ? (
-            <div className="rounded-[12px] border border-neutral-200 bg-white px-4 py-6 text-center text-sm text-graphite-muted">
-              Loading comments…
-            </div>
-          ) : comments.length === 0 ? (
-            <div className="rounded-[12px] border border-neutral-200 bg-white px-4 py-6 text-center text-sm text-graphite-muted">
-              No comments found.
-            </div>
+            [1, 2, 3].map((i) => (
+              <div key={i} className="rounded-[12px] border border-neutral-200 bg-white p-4 space-y-2">
+                <div className="h-4 bg-neutral-100 rounded-[4px] w-1/2" />
+                <div className="h-3.5 bg-neutral-100 rounded-[4px] w-full" />
+              </div>
+            ))
+          ) : pagedComments.length === 0 ? (
+            <EmptyState
+              theme="graphite"
+              icon={<MessageSquareIcon className="w-[18px] h-[18px]" />}
+              title="No comments found"
+              description={search ? 'No comments match your search.' : 'Reader comments will appear here.'}
+            />
           ) : (
-            comments.map((comment) => (
+            pagedComments.map((comment) => (
               <div
                 key={comment._id}
                 className="rounded-[12px] border border-neutral-200 bg-white p-4 space-y-2.5"
@@ -186,14 +228,14 @@ export default function AdminComments() {
                     <p className="font-medium text-graphite-ink text-sm">{comment.name || '—'}</p>
                     <p className="text-xs text-graphite-muted truncate">{comment.email || '—'}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(comment._id)}
-                    disabled={deletingId === comment._id}
-                    className="shrink-0 h-8 px-2.5 rounded-[6px] border border-red-200 text-red-600 text-xs font-medium hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed"
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => setConfirmComment(comment)}
+                    className="shrink-0"
                   >
-                    {deletingId === comment._id ? 'Deleting…' : 'Delete'}
-                  </button>
+                    Delete
+                  </Button>
                 </div>
 
                 <p className="text-sm text-graphite-secondary line-clamp-3">
@@ -218,7 +260,31 @@ export default function AdminComments() {
             ))
           )}
         </div>
+
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          theme="graphite"
+          className="mt-6"
+        />
       </div>
+
+      <ConfirmModal
+        open={Boolean(confirmComment)}
+        title="Delete comment"
+        description={`Delete the comment by ${confirmComment?.name || 'this reader'}? This action cannot be undone.`}
+        confirmLabel="Delete comment"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmComment(null)}
+      />
+
+      <Toast
+        message={toast.message}
+        tone={toast.tone}
+        onClose={() => setToast({ message: '', tone: 'success' })}
+      />
     </AdminLayout>
   );
 }

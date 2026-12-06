@@ -28,18 +28,22 @@ export default function AdminLayout({ children }) {
     window.location.replace('/#/admin/login');
   };
 
+  const isNavActive = (href) =>
+    currentPath.startsWith(href) ||
+    (href === '/admin/blogs' &&
+      (currentPath.startsWith('/admin/create-blog') ||
+        currentPath.startsWith('/admin/edit-blog')));
+
   return (
     <div className="flex-1 flex flex-col lg:flex-row min-h-screen bg-graphite-bg text-graphite-ink">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-60 shrink-0 bg-white border-r border-neutral-200">
         <div className="h-16 px-5 flex items-center justify-between border-b border-neutral-200/80">
-          <a href="/admin/dashboard" className="inline-flex items-center gap-2.5">
-            <span className="w-7 h-7 rounded-[6px] bg-primary-600 flex items-center justify-center text-white font-serif font-medium text-base leading-none">
-              T
-            </span>
-            <span className="text-[17px] font-serif font-medium text-graphite-ink">
+          <a href="/admin/dashboard" className="inline-flex items-baseline gap-2">
+            <span className="text-[19px] font-serif font-medium tracking-[-0.02em] text-graphite-ink">
               ThinkNest
             </span>
+            <span className="w-1.5 h-1.5 rounded-full bg-primary-600" aria-hidden="true" />
           </a>
           <span className="font-mono text-[11px] text-graphite-muted bg-graphite-raised px-2 py-0.5 rounded-[4px]">
             Admin
@@ -48,24 +52,25 @@ export default function AdminLayout({ children }) {
 
         <nav className="flex-1 px-3 py-4 space-y-1" aria-label="Admin navigation">
           {NAV_LINKS.map(({ label, href, icon: Icon }) => {
-            const isActive = currentPath.startsWith(href) || (href === '/admin/blogs' && currentPath.startsWith('/admin/create-blog'));
+            const active = isNavActive(href);
             return (
               <a
                 key={href}
                 href={href}
+                aria-current={active ? 'page' : undefined}
                 className={`relative flex items-center gap-2.5 h-9 px-3 rounded-[8px] text-sm transition-colors duration-150 ease-editorial ${
-                  isActive
+                  active
                     ? 'bg-neutral-100 text-graphite-ink font-medium'
                     : 'text-graphite-secondary hover:bg-neutral-50 hover:text-graphite-ink'
                 }`}
               >
-                {isActive && (
+                {active && (
                   <span
                     aria-hidden="true"
                     className="absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-primary-600 rounded-r"
                   />
                 )}
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-primary-700' : 'text-graphite-muted'}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-primary-700' : 'text-graphite-muted'}`} />
                 <span>{label}</span>
               </a>
             );
@@ -94,12 +99,12 @@ export default function AdminLayout({ children }) {
       {/* Mobile Topbar */}
       <header className="lg:hidden sticky top-0 z-30 w-full bg-white border-b border-neutral-200">
         <div className="px-4 h-14 flex items-center justify-between gap-4">
-          <a href="/admin/dashboard" className="inline-flex items-center gap-2">
-            <span className="w-7 h-7 rounded-[6px] bg-primary-600 flex items-center justify-center text-white font-serif font-medium text-base leading-none">
-              T
+          <a href="/admin/dashboard" className="inline-flex items-baseline gap-2">
+            <span className="text-lg font-serif font-medium tracking-[-0.02em] text-graphite-ink">
+              ThinkNest
             </span>
-            <span className="text-base font-serif font-medium text-graphite-ink">ThinkNest</span>
-            <span className="font-mono text-[11px] text-graphite-muted bg-graphite-raised px-1.5 py-0.5 rounded-[4px]">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary-600" aria-hidden="true" />
+            <span className="font-mono text-[11px] text-graphite-muted bg-graphite-raised px-1.5 py-0.5 rounded-[4px] ml-0.5">
               Admin
             </span>
           </a>
@@ -125,18 +130,19 @@ export default function AdminLayout({ children }) {
 
         <nav className="flex items-center gap-1 px-4 pb-2.5 overflow-x-auto scrollbar-hide" aria-label="Mobile admin">
           {NAV_LINKS.map(({ label, href, icon: Icon }) => {
-            const isActive = currentPath.startsWith(href) || (href === '/admin/blogs' && currentPath.startsWith('/admin/create-blog'));
+            const active = isNavActive(href);
             return (
               <a
                 key={href}
                 href={href}
+                aria-current={active ? 'page' : undefined}
                 className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[6px] text-xs font-medium whitespace-nowrap transition-colors duration-150 ${
-                  isActive
+                  active
                     ? 'bg-neutral-100 text-graphite-ink'
                     : 'text-graphite-secondary hover:bg-neutral-50 hover:text-graphite-ink'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-primary-700' : 'text-graphite-muted'}`} />
+                <Icon className={`w-3.5 h-3.5 ${active ? 'text-primary-700' : 'text-graphite-muted'}`} />
                 <span>{label}</span>
               </a>
             );
@@ -145,7 +151,7 @@ export default function AdminLayout({ children }) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0">
+      <main id="main-content" className="flex-1 min-w-0">
         <div className="max-w-[1440px] mx-auto p-6 lg:p-8">{children}</div>
       </main>
     </div>

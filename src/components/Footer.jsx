@@ -13,12 +13,14 @@ export default function Footer() {
     { label: 'About us', href: '/#/about', route: 'about' },
     { label: 'Contact', href: '/#/contact', route: 'contact' },
     { label: 'Privacy policy', href: '/#/privacy-policy', route: 'privacyPolicy' },
+    { label: 'Terms and conditions', href: '/#/terms', route: 'terms' },
   ];
 
   const handleLinkClick = (link) => (e) => {
     e.preventDefault();
     if (link.route) {
-      window.location.hash = `#/${link.route === 'privacyPolicy' ? 'privacy-policy' : link.route}`;
+      const slug = link.route === 'privacyPolicy' ? 'privacy-policy' : link.route;
+      window.location.hash = `#/${slug}`;
     } else if (link.category !== undefined) {
       window.location.hash = link.category ? `#/category/${encodeURIComponent(link.category)}` : '#/';
     } else {
@@ -36,14 +38,14 @@ export default function Footer() {
             <a
               href="/#/"
               onClick={handleLinkClick({})}
-              className="inline-flex items-center gap-2.5"
+              className="inline-flex items-baseline gap-2"
             >
-              <span className="w-7 h-7 rounded-[6px] bg-primary-600 flex items-center justify-center text-white font-serif font-medium text-base leading-none">
-                T
+              <span className="text-[20px] font-serif font-medium tracking-[-0.02em] text-paper-ink">
+                ThinkNest
               </span>
-              <span className="text-[17px] font-serif font-medium text-paper-ink">ThinkNest</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-primary-600" aria-hidden="true" />
             </a>
-            <p className="mt-4 text-sm text-paper-secondary max-w-sm leading-relaxed">
+            <p className="mt-3 text-sm text-paper-secondary max-w-sm leading-relaxed">
               Independent writing on technology, health, lifestyle, and food for curious readers.
             </p>
           </div>
@@ -113,13 +115,22 @@ export default function Footer() {
 
         <div className="mt-12 pt-6 border-t border-paper-ink/8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-paper-muted">
           <p>&copy; 2026 ThinkNest</p>
-          <a
-            href="/#/privacy-policy"
-            onClick={handleLinkClick({ route: 'privacyPolicy' })}
-            className="hover:text-paper-ink transition-colors duration-150"
-          >
-            Privacy policy
-          </a>
+          <div className="flex items-center gap-5">
+            <a
+              href="/#/privacy-policy"
+              onClick={handleLinkClick({ route: 'privacyPolicy' })}
+              className="hover:text-paper-ink transition-colors duration-150"
+            >
+              Privacy policy
+            </a>
+            <a
+              href="/#/terms"
+              onClick={handleLinkClick({ route: 'terms' })}
+              className="hover:text-paper-ink transition-colors duration-150"
+            >
+              Terms and conditions
+            </a>
+          </div>
         </div>
       </div>
     </footer>

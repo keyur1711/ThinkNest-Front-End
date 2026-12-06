@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { getAllMessages, getAllSubscribers, getBlogs, getCommentsByBlog } from '../services/api';
+import { Helmet } from 'react-helmet-async';
+import { getAllComments, getAllMessages, getAllSubscribers, getBlogs } from '../services/api';
 import AdminLayout from './AdminLayout';
 import { PlusIcon } from './Icons';
+import { Badge, Notice } from './UI';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({
@@ -21,8 +23,9 @@ export default function AdminDashboard() {
         setLoading(true);
         setError('');
 
-        const [blogsResult, subsResult, msgsResult] = await Promise.allSettled([
-          getBlogs({ page: 1, limit: 100 }),
+        const [blogsResult, commentsResult, subsResult, msgsResult] = await Promise.allSettled([
+          getBlogs({ page: 1, limit: 100, summary: 'true' }),
+          getAllComments(),
           getAllSubscribers(),
           getAllMessages(),
         ]);
@@ -37,22 +40,10 @@ export default function AdminDashboard() {
         const totalBlogs = typeof blogsResult.value.total === 'number' ? blogsResult.value.total : blogs.length;
         const totalViews = blogs.reduce((sum, b) => sum + (b.views || 0), 0);
 
-        let totalComments = 0;
-        await Promise.all(
-          blogs
-            .map((b) => b._id)
-            .filter(Boolean)
-            .map(async (id) => {
-              try {
-                const res = await getCommentsByBlog(id);
-                if (res?.success && Array.isArray(res?.data)) {
-                  totalComments += res.data.length;
-                }
-              } catch {
-                // ignore per-blog failures
-              }
-            })
-        );
+        const totalComments =
+          commentsResult.status === 'fulfilled' && commentsResult.value?.success && Array.isArray(commentsResult.value?.data)
+            ? commentsResult.value.data.length
+            : 0;
 
         const totalSubscribers =
           subsResult.status === 'fulfilled' && subsResult.value?.success && Array.isArray(subsResult.value?.data)
@@ -92,6 +83,10 @@ export default function AdminDashboard() {
 
   return (
     <AdminLayout>
+      <Helmet>
+        <title>Dashboard - ThinkNest Admin</title>
+      </Helmet>
+
       <div className="max-w-6xl mx-auto space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -112,13 +107,9 @@ export default function AdminDashboard() {
           </a>
         </div>
 
-        {error && (
-          <div className="rounded-[8px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        {error && <Notice tone="error">{error}</Notice>}
 
-        {/* Compact Stat Row (numbers only) */}
+        {/* Compact Stat Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
           {cards.map((card) => (
             <div
@@ -159,14 +150,16 @@ export default function AdminDashboard() {
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {loading ? (
-                  <tr>
-                    <td colSpan={4} className="px-5 py-6 text-center text-sm text-graphite-muted">
-                      Loading articles…
-                    </td>
-                  </tr>
+                  [1, 2, 3, 4].map((i) => (
+                    <tr key={i}>
+                      <td colSpan={4} className="px-5 py-3.5">
+                        <div className="h-4 bg-neutral-100 rounded-[4px] w-2/3" />
+                      </td>
+                    </tr>
+                  ))
                 ) : recentBlogs.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-5 py-6 text-center text-sm text-graphite-muted">
+                    <td colSpan={4} className="px-5 py-8 text-center text-sm text-graphite-muted">
                       No articles published yet.
                     </td>
                   </tr>
@@ -174,10 +167,15 @@ export default function AdminDashboard() {
                   recentBlogs.map((blog) => (
                     <tr key={blog._id} className="hover:bg-neutral-50/70 transition-colors duration-150">
                       <td className="px-5 py-3.5 font-medium text-graphite-ink max-w-md">
-                        <span className="line-clamp-1">{blog.title}</span>
+                        <a
+                          href={`/admin/edit-blog/${blog._id}`}
+                          className="line-clamp-1 hover:text-primary-700 transition-colors duration-150"
+                        >
+                          {blog.title}
+                        </a>
                       </td>
-                      <td className="px-5 py-3.5 text-graphite-secondary whitespace-nowrap">
-                        {blog.category || '—'}
+                      <td className="px-5 py-3.5 whitespace-nowrap">
+                        <Badge variant="neutral">{blog.category || '—'}</Badge>
                       </td>
                       <td className="px-5 py-3.5 text-right font-mono text-xs text-graphite-ink tabular-nums whitespace-nowrap">
                         {Number(blog.views ?? 0).toLocaleString()}

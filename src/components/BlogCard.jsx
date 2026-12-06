@@ -9,7 +9,7 @@ const calculateReadingTime = (content) => {
 export default function BlogCard({ blog, className = '' }) {
   const [imageOk, setImageOk] = useState(true);
   const slug = blog?.slug || blog?._id;
-  const readingTime = calculateReadingTime(blog?.content);
+  const readingTime = blog?.readingTime || calculateReadingTime(blog?.content);
 
   const handleClick = (e) => {
     e.preventDefault();

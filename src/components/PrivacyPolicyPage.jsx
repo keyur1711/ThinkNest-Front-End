@@ -41,7 +41,7 @@ export default function PrivacyPolicyPage() {
       {/* Content */}
       <section className="tn-container py-12 md:py-16">
         <div className="max-w-3xl bg-white rounded-[16px] border border-paper-ink/10 p-6 sm:p-10">
-          <div className="blog-content prose prose-neutral max-w-none prose-headings:font-serif prose-headings:font-medium prose-headings:text-paper-ink prose-p:text-paper-secondary prose-p:leading-relaxed prose-li:text-paper-secondary">
+          <div className="blog-content">
             <p>
               At <strong>ThinkNest</strong> (&ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;), accessible from <code>https://think-nest-front-end.vercel.app</code>, one of our main priorities is the privacy of our visitors. This Privacy Policy document outlines the types of information that is collected and recorded by ThinkNest and how we use it.
             </p>

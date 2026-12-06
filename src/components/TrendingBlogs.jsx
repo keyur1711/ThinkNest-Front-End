@@ -12,7 +12,7 @@ export default function TrendingBlogs() {
       try {
         setLoading(true);
         setError(null);
-        const response = await getBlogs({ limit: 20 });
+        const response = await getBlogs({ limit: 4, sort: 'views', summary: 'true' });
         if (response.success && response.data) {
           const sorted = [...response.data]
             .sort((a, b) => (b.views || 0) - (a.views || 0))

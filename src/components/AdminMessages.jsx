@@ -1,13 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { getAllMessages, deleteMessage } from '../services/api';
 import AdminLayout from './AdminLayout';
+import { InboxIcon } from './Icons';
+import {
+  Badge,
+  Button,
+  ConfirmModal,
+  EmptyState,
+  Notice,
+  Pagination,
+  SearchInput,
+  Toast,
+} from './UI';
+
+const PAGE_SIZE = 10;
 
 export default function AdminMessages() {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [deletingId, setDeletingId] = useState(null);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [expandedId, setExpandedId] = useState(null);
+  const [confirmMessage, setConfirmMessage] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [toast, setToast] = useState({ message: '', tone: 'success' });
 
   useEffect(() => {
     const load = async () => {
@@ -30,29 +48,51 @@ export default function AdminMessages() {
     load();
   }, []);
 
-  const handleDelete = async (id) => {
-    if (!id) return;
-    const confirm = window.confirm('Are you sure you want to delete this message?');
-    if (!confirm) return;
+  const filteredMessages = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return messages;
+    return messages.filter(
+      (m) =>
+        (m.name && m.name.toLowerCase().includes(q)) ||
+        (m.email && m.email.toLowerCase().includes(q)) ||
+        (m.subject && m.subject.toLowerCase().includes(q)) ||
+        (m.message && m.message.toLowerCase().includes(q))
+    );
+  }, [messages, search]);
 
-    setDeletingId(id);
+  const totalPages = Math.max(1, Math.ceil(filteredMessages.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pagedMessages = filteredMessages.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  const handleConfirmDelete = async () => {
+    if (!confirmMessage?._id) return;
+    setDeleting(true);
     try {
-      const res = await deleteMessage(id);
+      const res = await deleteMessage(confirmMessage._id);
       if (res?.success) {
-        setMessages((prev) => prev.filter((m) => m._id !== id));
-        if (expandedId === id) setExpandedId(null);
+        setMessages((prev) => prev.filter((m) => m._id !== confirmMessage._id));
+        if (expandedId === confirmMessage._id) setExpandedId(null);
+        setToast({ message: 'Message deleted.', tone: 'success' });
+        setConfirmMessage(null);
       } else {
-        alert(res?.message || 'Failed to delete message');
+        setToast({ message: res?.message || 'Failed to delete message.', tone: 'error' });
       }
     } catch (err) {
-      alert(err?.message || 'Failed to delete message');
+      setToast({ message: err?.message || 'Failed to delete message.', tone: 'error' });
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   };
 
   return (
     <AdminLayout>
+      <Helmet>
+        <title>Messages - ThinkNest Admin</title>
+      </Helmet>
+
       <div className="max-w-6xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
@@ -64,17 +104,26 @@ export default function AdminMessages() {
             </p>
           </div>
           {!loading && (
-            <span className="font-mono text-xs text-graphite-secondary bg-neutral-100 px-2.5 py-1 rounded-[6px] tabular-nums self-start sm:self-auto">
-              {messages.length} total
-            </span>
+            <Badge variant="neutral" className="font-mono tabular-nums self-start sm:self-auto">
+              {filteredMessages.length} {filteredMessages.length === 1 ? 'message' : 'messages'}
+            </Badge>
           )}
         </div>
 
-        {error && (
-          <div className="mb-4 rounded-[8px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        <div className="mb-5">
+          <SearchInput
+            value={search}
+            onChange={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
+            placeholder="Search by sender, email, or message text"
+            ariaLabel="Search messages"
+            theme="graphite"
+          />
+        </div>
+
+        {error && <Notice tone="error" className="mb-4">{error}</Notice>}
 
         {/* Desktop Table */}
         <div className="hidden md:block overflow-x-auto rounded-[12px] border border-neutral-200 bg-white">
@@ -90,19 +139,35 @@ export default function AdminMessages() {
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {loading ? (
+                [1, 2, 3, 4].map((i) => (
+                  <tr key={i}>
+                    <td colSpan={5} className="px-5 py-3.5">
+                      <div className="h-4 bg-neutral-100 rounded-[4px] w-3/4" />
+                    </td>
+                  </tr>
+                ))
+              ) : pagedMessages.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-5 py-6 text-center text-graphite-muted">
-                    Loading messages…
-                  </td>
-                </tr>
-              ) : messages.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-5 py-6 text-center text-graphite-muted">
-                    No messages found.
+                  <td colSpan={5} className="p-6">
+                    <EmptyState
+                      theme="graphite"
+                      icon={<InboxIcon className="w-[18px] h-[18px]" />}
+                      title="No messages found"
+                      description={
+                        search ? 'No messages match your search.' : 'Visitor messages will appear here.'
+                      }
+                      action={
+                        search && (
+                          <Button variant="graphiteSecondary" size="sm" onClick={() => setSearch('')}>
+                            Clear search
+                          </Button>
+                        )
+                      }
+                    />
                   </td>
                 </tr>
               ) : (
-                messages.map((msg) => (
+                pagedMessages.map((msg) => (
                   <tr key={msg._id} className="hover:bg-neutral-50/70 transition-colors duration-150">
                     <td className="px-5 py-3.5 align-top whitespace-nowrap font-medium text-graphite-ink">
                       {msg.name || '—'}
@@ -111,6 +176,11 @@ export default function AdminMessages() {
                       {msg.email || '—'}
                     </td>
                     <td className="px-5 py-3.5 align-top text-graphite-ink max-w-sm">
+                      {msg.subject && (
+                        <div className="text-xs font-medium text-graphite-secondary mb-0.5">
+                          {msg.subject}
+                        </div>
+                      )}
                       <button
                         type="button"
                         className={`text-left ${expandedId === msg._id ? '' : 'line-clamp-2'}`}
@@ -130,14 +200,9 @@ export default function AdminMessages() {
                         : '—'}
                     </td>
                     <td className="px-5 py-3.5 align-top text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(msg._id)}
-                        disabled={deletingId === msg._id}
-                        className="h-8 px-2.5 rounded-[6px] border border-red-200 text-red-600 text-xs font-medium hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors duration-150"
-                      >
-                        {deletingId === msg._id ? 'Deleting…' : 'Delete'}
-                      </button>
+                      <Button variant="danger" size="sm" onClick={() => setConfirmMessage(msg)}>
+                        Delete
+                      </Button>
                     </td>
                   </tr>
                 ))
@@ -149,15 +214,21 @@ export default function AdminMessages() {
         {/* Mobile Cards */}
         <div className="md:hidden space-y-3">
           {loading ? (
-            <div className="rounded-[12px] border border-neutral-200 bg-white px-4 py-6 text-center text-sm text-graphite-muted">
-              Loading messages…
-            </div>
-          ) : messages.length === 0 ? (
-            <div className="rounded-[12px] border border-neutral-200 bg-white px-4 py-6 text-center text-sm text-graphite-muted">
-              No messages found.
-            </div>
+            [1, 2, 3].map((i) => (
+              <div key={i} className="rounded-[12px] border border-neutral-200 bg-white p-4 space-y-2">
+                <div className="h-4 bg-neutral-100 rounded-[4px] w-1/2" />
+                <div className="h-3.5 bg-neutral-100 rounded-[4px] w-full" />
+              </div>
+            ))
+          ) : pagedMessages.length === 0 ? (
+            <EmptyState
+              theme="graphite"
+              icon={<InboxIcon className="w-[18px] h-[18px]" />}
+              title="No messages found"
+              description={search ? 'No messages match your search.' : 'Visitor messages will appear here.'}
+            />
           ) : (
-            messages.map((msg) => (
+            pagedMessages.map((msg) => (
               <div
                 key={msg._id}
                 className="rounded-[12px] border border-neutral-200 bg-white p-4 space-y-2.5"
@@ -167,14 +238,14 @@ export default function AdminMessages() {
                     <p className="font-medium text-graphite-ink text-sm">{msg.name || '—'}</p>
                     <p className="text-xs text-graphite-muted truncate">{msg.email || '—'}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(msg._id)}
-                    disabled={deletingId === msg._id}
-                    className="shrink-0 h-8 px-2.5 rounded-[6px] border border-red-200 text-red-600 text-xs font-medium hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed"
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => setConfirmMessage(msg)}
+                    className="shrink-0"
                   >
-                    {deletingId === msg._id ? 'Deleting…' : 'Delete'}
-                  </button>
+                    Delete
+                  </Button>
                 </div>
 
                 <button
@@ -200,7 +271,31 @@ export default function AdminMessages() {
             ))
           )}
         </div>
+
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          theme="graphite"
+          className="mt-6"
+        />
       </div>
+
+      <ConfirmModal
+        open={Boolean(confirmMessage)}
+        title="Delete message"
+        description={`Delete the message from ${confirmMessage?.name || 'this sender'}? This action cannot be undone.`}
+        confirmLabel="Delete message"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmMessage(null)}
+      />
+
+      <Toast
+        message={toast.message}
+        tone={toast.tone}
+        onClose={() => setToast({ message: '', tone: 'success' })}
+      />
     </AdminLayout>
   );
 }

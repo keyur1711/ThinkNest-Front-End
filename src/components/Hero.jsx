@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CategoryIcon, SearchIcon, XIcon } from './Icons';
+import { SearchInput } from './UI';
 
 const CATEGORIES = ['Technology', 'Health', 'Lifestyle', 'Food', 'Education'];
 
@@ -36,71 +36,69 @@ export default function Hero({ onSearch, search = '', category }) {
     }, 80);
   };
 
-  return (
-    <section className="border-b border-paper-ink/8 bg-paper-bg">
-      <div className="tn-container py-12 md:py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end">
-          {/* Editorial Masthead */}
-          <div className="lg:col-span-7">
-            <div className="tn-label mb-4">
-              <span className="tn-rule" />
-              <span>Independent editorial</span>
-            </div>
+  const editionDate = new Date().toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
 
-            <h1 className="tn-heading text-4xl sm:text-5xl lg:text-[56px] leading-[1.05] tracking-[-0.025em]">
+  return (
+    <section className="border-b border-paper-ink/12 bg-paper-bg">
+      <div className="tn-container pt-8 pb-6 md:pt-10 md:pb-8">
+        {/* Masthead Desk Line */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-5 border-b border-paper-ink/10 font-mono text-xs text-paper-muted tabular-nums">
+          <span className="inline-flex items-center gap-2 text-paper-secondary font-sans font-medium">
+            <span className="tn-rule" />
+            <span>The ThinkNest Journal</span>
+          </span>
+          <span>{editionDate}</span>
+        </div>
+
+        {/* Title & Search Bar */}
+        <div className="py-6 md:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
+          <div className="lg:col-span-7">
+            <h1 className="tn-heading text-3xl sm:text-4xl lg:text-[46px] leading-[1.08] tracking-[-0.025em]">
               Insights for the modern mind
             </h1>
-
-            <p className="mt-4 text-base sm:text-lg text-paper-secondary max-w-xl leading-relaxed">
-              Reported stories and practical essays across technology, health, lifestyle, and food.
+            <p className="mt-2.5 text-[15px] sm:text-base text-paper-secondary max-w-xl leading-relaxed">
+              Long-form essays and practical reporting on technology, health, lifestyle, and food.
             </p>
           </div>
 
-          {/* Search & Topic Filter */}
           <div className="lg:col-span-5">
             <form onSubmit={handleSubmit} className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-paper-muted">
-                  <SearchIcon className="w-4 h-4" />
-                </span>
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search articles"
-                  aria-label="Search articles"
-                  className="tn-input h-11 pl-10 pr-9"
-                />
-                {query && (
-                  <button
-                    type="button"
-                    onClick={handleClear}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-paper-muted hover:text-paper-ink transition-colors duration-150"
-                    aria-label="Clear search"
-                  >
-                    <XIcon className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-              <button type="submit" className="tn-btn-primary h-11 px-5 shrink-0">
+              <SearchInput
+                value={query}
+                onChange={setQuery}
+                onClear={handleClear}
+                placeholder="Search articles or topics"
+                ariaLabel="Search articles"
+                theme="paper"
+                className="flex-1"
+              />
+              <button type="submit" className="tn-btn-primary h-10 px-4 shrink-0">
                 Search
               </button>
             </form>
           </div>
         </div>
 
-        {/* Category Strip */}
-        <div className="mt-8 pt-6 border-t border-paper-ink/8 flex flex-wrap items-center gap-2">
+        {/* Broadsheet Topic Tabs */}
+        <div className="pt-4 border-t border-paper-ink/8 flex items-center gap-5 overflow-x-auto scrollbar-hide">
           <button
             type="button"
             onClick={() => handleCategoryClick('')}
-            className={`inline-flex items-center gap-2 h-8 px-3 rounded-[6px] text-[13px] font-medium transition-colors duration-150 ease-editorial ${
+            aria-pressed={!category}
+            className={`relative pb-2 text-sm whitespace-nowrap transition-colors duration-150 ${
               !category
-                ? 'bg-paper-ink text-paper-bg'
-                : 'bg-paper-card text-paper-secondary border border-paper-ink/10 hover:border-paper-ink/25 hover:text-paper-ink'
+                ? 'text-paper-ink font-medium'
+                : 'text-paper-secondary hover:text-paper-ink'
             }`}
           >
-            All topics
+            All stories
+            {!category && (
+              <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-primary-600" />
+            )}
           </button>
           {CATEGORIES.map((cat) => {
             const active = category === cat;
@@ -109,16 +107,17 @@ export default function Hero({ onSearch, search = '', category }) {
                 key={cat}
                 type="button"
                 onClick={() => handleCategoryClick(cat)}
-                className={`inline-flex items-center gap-2 h-8 px-3 rounded-[6px] text-[13px] font-medium transition-colors duration-150 ease-editorial ${
+                aria-pressed={active}
+                className={`relative pb-2 text-sm whitespace-nowrap transition-colors duration-150 ${
                   active
-                    ? 'bg-paper-ink text-paper-bg'
-                    : 'bg-paper-card text-paper-secondary border border-paper-ink/10 hover:border-paper-ink/25 hover:text-paper-ink'
+                    ? 'text-paper-ink font-medium'
+                    : 'text-paper-secondary hover:text-paper-ink'
                 }`}
               >
-                <span className={active ? 'text-paper-bg/80' : 'text-paper-muted'}>
-                  <CategoryIcon category={cat} className="w-4 h-4" />
-                </span>
                 {cat}
+                {active && (
+                  <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-primary-600" />
+                )}
               </button>
             );
           })}

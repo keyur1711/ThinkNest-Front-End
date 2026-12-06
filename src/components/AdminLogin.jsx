@@ -1,15 +1,22 @@
 import { useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { adminLogin } from '../services/api';
+import { EyeIcon, EyeOffIcon } from './Icons';
+import { Button, Notice } from './UI';
 
 export default function AdminLogin() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email.trim() || !password.trim()) return;
+    if (!email.trim() || !password.trim()) {
+      setError('Please enter both email and password.');
+      return;
+    }
     setLoading(true);
     setError('');
     try {
@@ -25,7 +32,7 @@ export default function AdminLogin() {
         setError(res?.message || 'Login failed. Please check your credentials.');
       }
     } catch (err) {
-      setError(err?.message || 'Unable to login. Please try again.');
+      setError(err?.message || 'Unable to sign in. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -33,13 +40,19 @@ export default function AdminLogin() {
 
   return (
     <div className="flex-1 flex items-center justify-center bg-graphite-bg py-12 px-4 min-h-screen">
+      <Helmet>
+        <title>Admin Sign In - ThinkNest</title>
+      </Helmet>
+
       <div className="w-full max-w-md rounded-[12px] bg-white border border-neutral-200 shadow-card p-6 sm:p-8">
         <div className="mb-6">
-          <div className="flex items-center gap-2.5 mb-5">
-            <span className="w-7 h-7 rounded-[6px] bg-primary-600 flex items-center justify-center text-white font-serif font-medium text-base leading-none">
-              T
-            </span>
-            <span className="text-[17px] font-serif font-medium text-graphite-ink">ThinkNest</span>
+          <div className="flex items-center justify-between gap-2 mb-5">
+            <a href="/#/" className="inline-flex items-baseline gap-2">
+              <span className="text-[20px] font-serif font-medium tracking-[-0.02em] text-graphite-ink">
+                ThinkNest
+              </span>
+              <span className="w-1.5 h-1.5 rounded-full bg-primary-600" aria-hidden="true" />
+            </a>
             <span className="font-mono text-[11px] text-graphite-muted bg-graphite-raised px-2 py-0.5 rounded-[4px]">
               Admin
             </span>
@@ -49,14 +62,14 @@ export default function AdminLogin() {
             Sign in
           </h1>
           <p className="mt-1.5 text-sm text-graphite-secondary">
-            Manage articles, reader comments, subscribers, and messages.
+            Access the ThinkNest editorial desk to manage articles, comments, and subscribers.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="admin-email" className="block text-xs font-medium text-graphite-ink mb-1.5">
-              Email
+              Email address
             </label>
             <input
               id="admin-email"
@@ -75,32 +88,45 @@ export default function AdminLogin() {
             <label htmlFor="admin-password" className="block text-xs font-medium text-graphite-ink mb-1.5">
               Password
             </label>
-            <input
-              id="admin-password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="admin-input"
-              placeholder="Enter password"
-              disabled={loading}
-              required
-            />
+            <div className="relative">
+              <input
+                id="admin-password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="admin-input pr-10"
+                placeholder="Enter password"
+                disabled={loading}
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute inset-y-0 right-0 px-3 flex items-center text-graphite-muted hover:text-graphite-ink transition-colors duration-150"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                disabled={loading}
+              >
+                {showPassword ? (
+                  <EyeOffIcon className="w-4 h-4" />
+                ) : (
+                  <EyeIcon className="w-4 h-4" />
+                )}
+              </button>
+            </div>
           </div>
 
-          {error && (
-            <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-[8px] px-3.5 py-2.5">
-              {error}
-            </div>
-          )}
+          {error && <Notice tone="error">{error}</Notice>}
 
-          <button
+          <Button
             type="submit"
+            variant="graphitePrimary"
+            size="md"
             disabled={loading}
-            className="w-full h-10 rounded-[8px] bg-graphite-ink text-white text-sm font-medium hover:bg-neutral-800 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-primary-600/25 focus:ring-offset-2 transition-[background-color,transform] duration-150 ease-editorial disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full"
           >
             {loading ? 'Signing in…' : 'Sign in'}
-          </button>
+          </Button>
         </form>
 
         <div className="mt-6 pt-5 border-t border-neutral-100 text-center">

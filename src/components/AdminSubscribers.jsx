@@ -1,12 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { getAllSubscribers, deleteSubscriber } from '../services/api';
 import AdminLayout from './AdminLayout';
+import { UsersIcon } from './Icons';
+import {
+  Badge,
+  Button,
+  ConfirmModal,
+  EmptyState,
+  Notice,
+  Pagination,
+  SearchInput,
+  Toast,
+} from './UI';
+
+const PAGE_SIZE = 10;
 
 export default function AdminSubscribers() {
   const [subscribers, setSubscribers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [deletingId, setDeletingId] = useState(null);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [confirmSubscriber, setConfirmSubscriber] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [toast, setToast] = useState({ message: '', tone: 'success' });
 
   useEffect(() => {
     const load = async () => {
@@ -29,28 +47,44 @@ export default function AdminSubscribers() {
     load();
   }, []);
 
-  const handleDelete = async (id) => {
-    if (!id) return;
-    const confirm = window.confirm('Are you sure you want to remove this subscriber?');
-    if (!confirm) return;
+  const filteredSubscribers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return subscribers;
+    return subscribers.filter((s) => s.email && s.email.toLowerCase().includes(q));
+  }, [subscribers, search]);
 
-    setDeletingId(id);
+  const totalPages = Math.max(1, Math.ceil(filteredSubscribers.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pagedSubscribers = filteredSubscribers.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  const handleConfirmDelete = async () => {
+    if (!confirmSubscriber?._id) return;
+    setDeleting(true);
     try {
-      const res = await deleteSubscriber(id);
+      const res = await deleteSubscriber(confirmSubscriber._id);
       if (res?.success) {
-        setSubscribers((prev) => prev.filter((s) => s._id !== id));
+        setSubscribers((prev) => prev.filter((s) => s._id !== confirmSubscriber._id));
+        setToast({ message: 'Subscriber removed.', tone: 'success' });
+        setConfirmSubscriber(null);
       } else {
-        alert(res?.message || 'Failed to delete subscriber');
+        setToast({ message: res?.message || 'Failed to remove subscriber.', tone: 'error' });
       }
     } catch (err) {
-      alert(err?.message || 'Failed to delete subscriber');
+      setToast({ message: err?.message || 'Failed to remove subscriber.', tone: 'error' });
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   };
 
   return (
     <AdminLayout>
+      <Helmet>
+        <title>Subscribers - ThinkNest Admin</title>
+      </Helmet>
+
       <div className="max-w-6xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
@@ -62,17 +96,26 @@ export default function AdminSubscribers() {
             </p>
           </div>
           {!loading && (
-            <span className="font-mono text-xs text-graphite-secondary bg-neutral-100 px-2.5 py-1 rounded-[6px] tabular-nums self-start sm:self-auto">
-              {subscribers.length} total
-            </span>
+            <Badge variant="neutral" className="font-mono tabular-nums self-start sm:self-auto">
+              {filteredSubscribers.length} {filteredSubscribers.length === 1 ? 'subscriber' : 'subscribers'}
+            </Badge>
           )}
         </div>
 
-        {error && (
-          <div className="mb-4 rounded-[8px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        <div className="mb-5">
+          <SearchInput
+            value={search}
+            onChange={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
+            placeholder="Search by email address"
+            ariaLabel="Search subscribers"
+            theme="graphite"
+          />
+        </div>
+
+        {error && <Notice tone="error" className="mb-4">{error}</Notice>}
 
         {/* Desktop Table */}
         <div className="hidden md:block overflow-x-auto rounded-[12px] border border-neutral-200 bg-white">
@@ -87,22 +130,38 @@ export default function AdminSubscribers() {
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {loading ? (
+                [1, 2, 3, 4].map((i) => (
+                  <tr key={i}>
+                    <td colSpan={4} className="px-5 py-3.5">
+                      <div className="h-4 bg-neutral-100 rounded-[4px] w-1/2" />
+                    </td>
+                  </tr>
+                ))
+              ) : pagedSubscribers.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-5 py-6 text-center text-graphite-muted">
-                    Loading subscribers…
-                  </td>
-                </tr>
-              ) : subscribers.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-5 py-6 text-center text-graphite-muted">
-                    No subscribers found.
+                  <td colSpan={4} className="p-6">
+                    <EmptyState
+                      theme="graphite"
+                      icon={<UsersIcon className="w-[18px] h-[18px]" />}
+                      title="No subscribers found"
+                      description={
+                        search ? 'No subscribers match your search.' : 'Newsletter subscribers will appear here.'
+                      }
+                      action={
+                        search && (
+                          <Button variant="graphiteSecondary" size="sm" onClick={() => setSearch('')}>
+                            Clear search
+                          </Button>
+                        )
+                      }
+                    />
                   </td>
                 </tr>
               ) : (
-                subscribers.map((sub, idx) => (
+                pagedSubscribers.map((sub, idx) => (
                   <tr key={sub._id} className="hover:bg-neutral-50/70 transition-colors duration-150">
                     <td className="px-5 py-3.5 font-mono text-xs text-graphite-muted tabular-nums">
-                      {idx + 1}
+                      {(currentPage - 1) * PAGE_SIZE + idx + 1}
                     </td>
                     <td className="px-5 py-3.5 font-medium text-graphite-ink">{sub.email}</td>
                     <td className="px-5 py-3.5 font-mono text-xs text-graphite-muted tabular-nums whitespace-nowrap">
@@ -115,14 +174,9 @@ export default function AdminSubscribers() {
                         : '—'}
                     </td>
                     <td className="px-5 py-3.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(sub._id)}
-                        disabled={deletingId === sub._id}
-                        className="h-8 px-2.5 rounded-[6px] border border-red-200 text-red-600 text-xs font-medium hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors duration-150"
-                      >
-                        {deletingId === sub._id ? 'Deleting…' : 'Delete'}
-                      </button>
+                      <Button variant="danger" size="sm" onClick={() => setConfirmSubscriber(sub)}>
+                        Remove
+                      </Button>
                     </td>
                   </tr>
                 ))
@@ -134,15 +188,21 @@ export default function AdminSubscribers() {
         {/* Mobile Cards */}
         <div className="md:hidden space-y-3">
           {loading ? (
-            <div className="rounded-[12px] border border-neutral-200 bg-white px-4 py-6 text-center text-sm text-graphite-muted">
-              Loading subscribers…
-            </div>
-          ) : subscribers.length === 0 ? (
-            <div className="rounded-[12px] border border-neutral-200 bg-white px-4 py-6 text-center text-sm text-graphite-muted">
-              No subscribers found.
-            </div>
+            [1, 2, 3].map((i) => (
+              <div key={i} className="rounded-[12px] border border-neutral-200 bg-white p-4 space-y-2">
+                <div className="h-4 bg-neutral-100 rounded-[4px] w-2/3" />
+                <div className="h-3 bg-neutral-100 rounded-[4px] w-1/3" />
+              </div>
+            ))
+          ) : pagedSubscribers.length === 0 ? (
+            <EmptyState
+              theme="graphite"
+              icon={<UsersIcon className="w-[18px] h-[18px]" />}
+              title="No subscribers found"
+              description={search ? 'No subscribers match your search.' : 'Newsletter subscribers will appear here.'}
+            />
           ) : (
-            subscribers.map((sub) => (
+            pagedSubscribers.map((sub) => (
               <div
                 key={sub._id}
                 className="rounded-[12px] border border-neutral-200 bg-white p-4 flex items-center justify-between gap-3"
@@ -159,19 +219,43 @@ export default function AdminSubscribers() {
                       : '—'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(sub._id)}
-                  disabled={deletingId === sub._id}
-                  className="shrink-0 h-8 px-2.5 rounded-[6px] border border-red-200 text-red-600 text-xs font-medium hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed"
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => setConfirmSubscriber(sub)}
+                  className="shrink-0"
                 >
-                  {deletingId === sub._id ? 'Deleting…' : 'Delete'}
-                </button>
+                  Remove
+                </Button>
               </div>
             ))
           )}
         </div>
+
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          theme="graphite"
+          className="mt-6"
+        />
       </div>
+
+      <ConfirmModal
+        open={Boolean(confirmSubscriber)}
+        title="Remove subscriber"
+        description={`Remove ${confirmSubscriber?.email || 'this email'} from the newsletter list?`}
+        confirmLabel="Remove"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmSubscriber(null)}
+      />
+
+      <Toast
+        message={toast.message}
+        tone={toast.tone}
+        onClose={() => setToast({ message: '', tone: 'success' })}
+      />
     </AdminLayout>
   );
 }

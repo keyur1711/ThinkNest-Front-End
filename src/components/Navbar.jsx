@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { MenuIcon, SearchIcon, XIcon } from './Icons';
 
 const NAV_LINKS = [
-  { label: 'Home', href: '/#/', type: 'home' },
+  { label: 'Latest', href: '/#/', type: 'home' },
   { label: 'Technology', href: '/#/category/Technology', type: 'category', category: 'Technology' },
   { label: 'Health', href: '/#/category/Health', type: 'category', category: 'Health' },
   { label: 'Lifestyle', href: '/#/category/Lifestyle', type: 'category', category: 'Lifestyle' },
@@ -30,6 +30,15 @@ export default function Navbar({ category, currentRoute = 'home' }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
+
   const isLinkActive = (link) => {
     if (link.type === 'route') {
       if (currentRoute === link.route) return true;
@@ -44,6 +53,7 @@ export default function Navbar({ category, currentRoute = 'home' }) {
       activeHash.includes('/about') ||
       activeHash.includes('/contact') ||
       activeHash.includes('/privacy-policy') ||
+      activeHash.includes('/terms') ||
       activeHash.includes('/blog/')
     ) {
       return false;
@@ -118,13 +128,13 @@ export default function Navbar({ category, currentRoute = 'home' }) {
       <header
         className={`sticky top-0 z-50 border-b transition-[background-color,border-color] duration-150 ease-editorial ${
           scrolled
-            ? 'bg-paper-bg/95 backdrop-blur-md border-paper-ink/10'
-            : 'bg-paper-bg border-paper-ink/8'
+            ? 'bg-paper-bg/95 backdrop-blur-md border-paper-ink/12'
+            : 'bg-paper-bg border-paper-ink/10'
         }`}
       >
         <div className="tn-container">
           <div className="flex items-center justify-between h-16">
-            {/* Brand */}
+            {/* Editorial Wordmark */}
             <a
               href="/#/"
               onClick={(e) => {
@@ -132,14 +142,12 @@ export default function Navbar({ category, currentRoute = 'home' }) {
                 window.location.hash = '#/';
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="flex items-center gap-2.5 group"
+              className="inline-flex items-baseline gap-2 group"
             >
-              <span className="w-7 h-7 rounded-[6px] bg-primary-600 flex items-center justify-center text-white font-serif font-medium text-base leading-none">
-                T
-              </span>
-              <span className="text-[17px] font-serif font-medium tracking-[-0.01em] text-paper-ink">
+              <span className="text-[22px] font-serif font-medium tracking-[-0.02em] text-paper-ink">
                 ThinkNest
               </span>
+              <span className="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-primary-600" aria-hidden="true" />
             </a>
 
             {/* Desktop Nav */}
@@ -151,7 +159,8 @@ export default function Navbar({ category, currentRoute = 'home' }) {
                     key={link.label}
                     href={link.href}
                     onClick={(e) => handleNavClick(e, link)}
-                    className={`relative px-3 py-2 text-sm transition-colors duration-150 ease-editorial ${
+                    aria-current={active ? 'page' : undefined}
+                    className={`relative px-3 py-2 text-[14px] transition-colors duration-150 ease-editorial ${
                       active
                         ? 'text-paper-ink font-medium'
                         : 'text-paper-secondary hover:text-paper-ink font-normal'
@@ -161,7 +170,7 @@ export default function Navbar({ category, currentRoute = 'home' }) {
                     {active && (
                       <span
                         aria-hidden="true"
-                        className="absolute inset-x-3 bottom-0.5 h-[2px] bg-primary-600 rounded-full"
+                        className="absolute inset-x-3 bottom-0 h-[2px] bg-primary-600"
                       />
                     )}
                   </a>
@@ -208,18 +217,22 @@ export default function Navbar({ category, currentRoute = 'home' }) {
         <div
           className="fixed inset-0 z-40 bg-paper-ink/25 backdrop-blur-[2px] lg:hidden"
           onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
         />
       )}
 
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
           data-mobile-menu
           className="fixed top-0 right-0 z-50 w-72 max-w-[82vw] h-full bg-paper-card border-l border-paper-ink/10 shadow-elevated lg:hidden"
         >
           <div className="flex flex-col h-full">
             <div className="flex items-center justify-between px-5 h-16 border-b border-paper-ink/8">
-              <span className="text-base font-serif font-medium text-paper-ink">Menu</span>
+              <span className="text-lg font-serif font-medium text-paper-ink">ThinkNest</span>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
@@ -238,6 +251,7 @@ export default function Navbar({ category, currentRoute = 'home' }) {
                     key={link.label}
                     href={link.href}
                     onClick={(e) => handleNavClick(e, link)}
+                    aria-current={active ? 'page' : undefined}
                     className={`flex items-center gap-3 h-10 px-3 rounded-[8px] text-sm transition-colors duration-150 ${
                       active
                         ? 'text-paper-ink bg-paper-raised font-medium'

@@ -17,7 +17,7 @@ export default function FeaturedBlog({ blog }) {
   if (!blog) return null;
 
   const slug = blog?.slug || blog?._id;
-  const readingTime = calculateReadingTime(blog?.content);
+  const readingTime = blog?.readingTime || calculateReadingTime(blog?.content);
 
   return (
     <section className="tn-container pt-10 md:pt-14">
