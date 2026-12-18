@@ -271,8 +271,8 @@ function App() {
               route.name === 'blog'
                 ? `blog:${route.slug}`
                 : route.name === 'adminEditBlog'
-                ? `adminEditBlog:${route.id}`
-                : route.name
+                  ? `adminEditBlog:${route.id}`
+                  : route.name
             }
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
