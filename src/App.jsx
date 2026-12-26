@@ -3,11 +3,10 @@ import { getBlogs } from './services/api';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
 import Navbar from './components/Navbar';
-import Hero from './components/Hero';
 import FeaturedBlog from './components/FeaturedBlog';
-import CategoryGrid from './components/CategoryGrid';
 import LatestBlogs from './components/LatestBlogs';
 import TrendingBlogs from './components/TrendingBlogs';
+import AdSlot from './components/AdSlot';
 import Newsletter from './components/Newsletter';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
@@ -41,6 +40,7 @@ function App() {
   const [error, setError] = useState(null);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
+  const [sort, setSort] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -179,17 +179,23 @@ function App() {
     setPage(1);
   };
 
+  const handleSortChange = (nextSort) => {
+    setSort(nextSort);
+    setPage(1);
+  };
+
   const handlePageChange = (nextPage) => {
     setPage(nextPage);
     document.getElementById('articles-section')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const params = useMemo(() => {
-    const p = { page, limit: 10, summary: 'true' };
+    const p = { page, limit: 13, summary: 'true' };
     if (search) p.search = search;
     if (category) p.category = category;
+    if (sort) p.sort = sort;
     return p;
-  }, [page, search, category]);
+  }, [page, search, category, sort]);
 
   useEffect(() => {
     setLoading(true);
@@ -211,19 +217,20 @@ function App() {
   const handleResetFilters = () => {
     setSearch('');
     setCategory('');
+    setSort('');
     setPage(1);
     window.location.hash = '#/';
   };
 
-  const featured = !search && !category && page === 1 && blogs.length > 0 ? blogs[0] : null;
-  const latest = search || category || page > 1 ? blogs : blogs.slice(featured ? 1 : 0);
+  const featured = !search && !category && !sort && page === 1 && blogs.length > 0 ? blogs[0] : null;
+  const latest = search || category || sort || page > 1 ? blogs : blogs.slice(featured ? 1 : 0);
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col bg-paper-bg text-paper-ink">
+      <div className="min-h-screen flex flex-col bg-canvas text-ink">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-[8px] focus:bg-paper-ink focus:text-paper-bg focus:text-sm focus:font-medium"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-[6px] focus:bg-ink focus:text-canvas focus:text-sm focus:font-medium"
         >
           Skip to main content
         </a>
@@ -264,7 +271,14 @@ function App() {
             </script>
           </Helmet>
         )}
-        {!route.name.startsWith('admin') && <Navbar category={category} currentRoute={route.name} />}
+        {!route.name.startsWith('admin') && (
+          <Navbar
+            category={category}
+            currentRoute={route.name}
+            onSearch={handleSearchChange}
+            search={search}
+          />
+        )}
         <AnimatePresence mode="wait">
           <motion.div
             key={
@@ -333,31 +347,47 @@ function App() {
               ) : route.name === 'adminMessages' ? (
                 <AdminMessages />
               ) : (
-                <main id="main-content">
-                  <Hero onSearch={handleSearchChange} search={search} category={category} />
+                <main id="main-content" className="tn-container py-8 md:py-10">
                   {error && (
-                    <div className="tn-container pt-6">
-                      <p className="text-red-700 bg-red-50 rounded-[8px] px-4 py-3 text-sm border border-red-200">
+                    <div className="mb-6">
+                      <p className="text-accent bg-surface rounded-[6px] px-4 py-3 text-sm border border-hairline">
                         {error}
                       </p>
                     </div>
                   )}
                   {featured && <FeaturedBlog blog={featured} />}
-                  <CategoryGrid blogs={blogs} />
-                  <LatestBlogs
-                    blogs={latest}
-                    loading={loading}
-                    search={search}
-                    category={category}
-                    hasFeatured={Boolean(featured)}
-                    page={page}
-                    totalPages={totalPages}
-                    total={total}
-                    onPageChange={handlePageChange}
-                    onResetFilters={handleResetFilters}
-                  />
-                  <TrendingBlogs />
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+                    <div className="lg:col-span-8">
+                      <LatestBlogs
+                        blogs={latest}
+                        loading={loading}
+                        search={search}
+                        category={category}
+                        sort={sort}
+                        onSortChange={handleSortChange}
+                        hasFeatured={Boolean(featured)}
+                        page={page}
+                        totalPages={totalPages}
+                        total={total}
+                        onPageChange={handlePageChange}
+                        onResetFilters={handleResetFilters}
+                      />
+                    </div>
+                    <div className="lg:col-span-4 lg:border-l lg:border-hairline lg:pl-8">
+                      <TrendingBlogs />
+                      <AdSlot
+                        id="home-sidebar-rect"
+                        size="rect"
+                        className="mt-8 pt-6 border-t border-hairline"
+                      />
+                    </div>
+                  </div>
                   <Newsletter />
+                  <AdSlot
+                    id={search || category ? 'archive-pre-footer' : 'home-pre-footer'}
+                    size="leaderboard"
+                    className="mt-12"
+                  />
                 </main>
               )}
             </Suspense>

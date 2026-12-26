@@ -1,19 +1,18 @@
-import { ArrowRightIcon } from './Icons';
-
 export default function Footer() {
   const quickLinks = [
-    { label: 'Home', href: '/#/' },
+    { label: 'Latest', href: '/#/' },
     { label: 'Technology', href: '/#/category/Technology', category: 'Technology' },
     { label: 'Health', href: '/#/category/Health', category: 'Health' },
     { label: 'Lifestyle', href: '/#/category/Lifestyle', category: 'Lifestyle' },
     { label: 'Food', href: '/#/category/Food', category: 'Food' },
+    { label: 'Education', href: '/#/category/Education', category: 'Education' },
   ];
 
   const companyLinks = [
-    { label: 'About us', href: '/#/about', route: 'about' },
+    { label: 'About', href: '/#/about', route: 'about' },
     { label: 'Contact', href: '/#/contact', route: 'contact' },
     { label: 'Privacy policy', href: '/#/privacy-policy', route: 'privacyPolicy' },
-    { label: 'Terms and conditions', href: '/#/terms', route: 'terms' },
+    { label: 'Terms', href: '/#/terms', route: 'terms' },
   ];
 
   const handleLinkClick = (link) => (e) => {
@@ -30,106 +29,52 @@ export default function Footer() {
   };
 
   return (
-    <footer className="border-t border-paper-ink/10 bg-paper-card text-paper-secondary">
-      <div className="tn-container py-12 md:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
-          {/* Brand */}
-          <div className="md:col-span-5">
+    <footer className="border-t border-hairline bg-canvas text-ink-secondary">
+      <div className="tn-container py-10 md:py-12">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-8 border-b border-hairline">
+          <div>
             <a
               href="/#/"
               onClick={handleLinkClick({})}
-              className="inline-flex items-baseline gap-2"
+              className="inline-flex items-center gap-1.5"
             >
-              <span className="text-[20px] font-serif font-medium tracking-[-0.02em] text-paper-ink">
+              <span className="font-serif font-bold text-xl tracking-[-0.03em] text-ink">
                 ThinkNest
               </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-primary-600" aria-hidden="true" />
+              <span className="w-1.5 h-1.5 rounded-full bg-accent mt-1.5" aria-hidden="true" />
             </a>
-            <p className="mt-3 text-sm text-paper-secondary max-w-sm leading-relaxed">
-              Independent writing on technology, health, lifestyle, and food for curious readers.
+            <p className="mt-1.5 text-sm text-ink-muted max-w-sm">
+              Independent journalism and essays on technology, health, and modern life.
             </p>
           </div>
 
-          {/* Sections */}
-          <div className="md:col-span-2">
-            <h3 className="text-sm font-medium text-paper-ink mb-4">Sections</h3>
-            <ul className="space-y-2.5">
-              {quickLinks.map((l) => (
-                <li key={l.label}>
-                  <a
-                    href={l.href}
-                    onClick={handleLinkClick(l)}
-                    className="text-sm text-paper-secondary hover:text-paper-ink transition-colors duration-150"
-                  >
-                    {l.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Publication */}
-          <div className="md:col-span-2">
-            <h3 className="text-sm font-medium text-paper-ink mb-4">Publication</h3>
-            <ul className="space-y-2.5">
-              {companyLinks.map((l) => (
-                <li key={l.label}>
-                  <a
-                    href={l.href}
-                    onClick={handleLinkClick(l)}
-                    className="text-sm text-paper-secondary hover:text-paper-ink transition-colors duration-150"
-                  >
-                    {l.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Stay Updated */}
-          <div className="md:col-span-3">
-            <h3 className="text-sm font-medium text-paper-ink mb-4">Stay updated</h3>
-            <p className="text-sm text-paper-secondary leading-relaxed">
-              Get new articles delivered straight to your inbox.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                const el = document.querySelector('[data-newsletter]');
-                if (el) {
-                  el.scrollIntoView({ behavior: 'smooth' });
-                } else {
-                  window.location.hash = '#/';
-                  setTimeout(() => {
-                    document.querySelector('[data-newsletter]')?.scrollIntoView({ behavior: 'smooth' });
-                  }, 150);
-                }
-              }}
-              className="mt-4 tn-btn-secondary h-9 px-3.5 text-[13px]"
-            >
-              <span>Subscribe</span>
-              <ArrowRightIcon className="w-4 h-4" />
-            </button>
-          </div>
+          <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm" aria-label="Footer sections">
+            {quickLinks.map((l) => (
+              <a
+                key={l.label}
+                href={l.href}
+                onClick={handleLinkClick(l)}
+                className="min-h-[44px] inline-flex items-center text-ink-secondary hover:text-accent transition-colors duration-150"
+              >
+                {l.label}
+              </a>
+            ))}
+          </nav>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-paper-ink/8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-paper-muted">
-          <p>&copy; 2026 ThinkNest</p>
-          <div className="flex items-center gap-5">
-            <a
-              href="/#/privacy-policy"
-              onClick={handleLinkClick({ route: 'privacyPolicy' })}
-              className="hover:text-paper-ink transition-colors duration-150"
-            >
-              Privacy policy
-            </a>
-            <a
-              href="/#/terms"
-              onClick={handleLinkClick({ route: 'terms' })}
-              className="hover:text-paper-ink transition-colors duration-150"
-            >
-              Terms and conditions
-            </a>
+        <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-ink-muted">
+          <p>&copy; {new Date().getFullYear()} ThinkNest. All rights reserved.</p>
+          <div className="flex flex-wrap items-center gap-5">
+            {companyLinks.map((l) => (
+              <a
+                key={l.label}
+                href={l.href}
+                onClick={handleLinkClick(l)}
+                className="min-h-[44px] inline-flex items-center hover:text-accent transition-colors duration-150"
+              >
+                {l.label}
+              </a>
+            ))}
           </div>
         </div>
       </div>

@@ -173,53 +173,6 @@ export function CheckIcon({ className }) {
   );
 }
 
-export function MonitorIcon({ className }) {
-  return (
-    <svg {...baseProps(className)}>
-      <rect width="20" height="14" x="2" y="3" rx="2" />
-      <line x1="8" x2="16" y1="21" y2="21" />
-      <line x1="12" x2="12" y1="17" y2="21" />
-    </svg>
-  );
-}
-
-export function HeartPulseIcon({ className }) {
-  return (
-    <svg {...baseProps(className)}>
-      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-      <path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27" />
-    </svg>
-  );
-}
-
-export function CompassIcon({ className }) {
-  return (
-    <svg {...baseProps(className)}>
-      <circle cx="12" cy="12" r="10" />
-      <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-    </svg>
-  );
-}
-
-export function UtensilsIcon({ className }) {
-  return (
-    <svg {...baseProps(className)}>
-      <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
-      <path d="M7 2v20" />
-      <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
-    </svg>
-  );
-}
-
-export function BookOpenIcon({ className }) {
-  return (
-    <svg {...baseProps(className)}>
-      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-    </svg>
-  );
-}
-
 export function ShieldCheckIcon({ className }) {
   return (
     <svg {...baseProps(className)}>
@@ -339,19 +292,26 @@ export function ExternalLinkIcon({ className }) {
   );
 }
 
-export function CategoryIcon({ category, className }) {
-  switch (category) {
-    case 'Technology':
-      return <MonitorIcon className={className} />;
-    case 'Health':
-      return <HeartPulseIcon className={className} />;
-    case 'Lifestyle':
-      return <CompassIcon className={className} />;
-    case 'Food':
-      return <UtensilsIcon className={className} />;
-    case 'Education':
-      return <BookOpenIcon className={className} />;
-    default:
-      return <FileTextIcon className={className} />;
-  }
+export function SunIcon({ className }) {
+  return (
+    <svg {...baseProps(className)}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2" />
+      <path d="M12 20v2" />
+      <path d="m4.93 4.93 1.41 1.41" />
+      <path d="m17.66 17.66 1.41 1.41" />
+      <path d="M2 12h2" />
+      <path d="M20 12h2" />
+      <path d="m6.34 17.66-1.41 1.41" />
+      <path d="m19.07 4.93-1.41 1.41" />
+    </svg>
+  );
+}
+
+export function MoonIcon({ className }) {
+  return (
+    <svg {...baseProps(className)}>
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+    </svg>
+  );
 }

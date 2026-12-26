@@ -9,22 +9,22 @@ import {
 } from './Icons';
 
 const BUTTON_VARIANTS = {
-  primary: 'bg-paper-ink text-paper-bg hover:bg-neutral-800',
+  primary: 'bg-ink text-canvas hover:opacity-85',
   secondary:
-    'bg-white text-paper-ink border border-paper-ink/15 hover:bg-paper-raised/60 hover:border-paper-ink/25',
-  accent: 'bg-primary-600 text-white hover:bg-primary-700',
+    'bg-transparent text-ink border border-hairline hover:bg-surface hover:border-hairline-strong',
+  accent: 'bg-accent text-white hover:bg-accent-hover',
   graphitePrimary: 'bg-graphite-ink text-white hover:bg-neutral-800',
   graphiteSecondary:
     'bg-white text-graphite-secondary border border-neutral-200 hover:bg-neutral-50 hover:text-graphite-ink',
   danger: 'bg-white text-red-600 border border-red-200 hover:bg-red-50',
   dangerSolid: 'bg-red-600 text-white hover:bg-red-700',
-  ghost: 'text-paper-secondary hover:text-paper-ink hover:bg-paper-raised/60',
+  ghost: 'text-ink-secondary hover:text-ink hover:bg-surface',
 };
 
 const BUTTON_SIZES = {
-  sm: 'h-8 px-3 text-xs rounded-[6px]',
-  md: 'h-10 px-4 text-sm rounded-[8px]',
-  lg: 'h-11 px-5 text-sm rounded-[8px]',
+  sm: 'h-9 px-3 text-xs rounded-[4px]',
+  md: 'min-h-[44px] h-11 px-4 text-sm rounded-[6px]',
+  lg: 'min-h-[44px] h-11 px-5 text-sm rounded-[6px]',
 };
 
 export function Button({
@@ -123,26 +123,26 @@ export function EmptyState({
   const isGraphite = theme === 'graphite';
   return (
     <div
-      className={`text-center py-12 px-6 rounded-[12px] border ${
+      className={`text-center py-12 px-6 rounded-[6px] border ${
         isGraphite
           ? 'bg-white border-neutral-200'
-          : 'bg-paper-card border-paper-ink/10'
+          : 'bg-surface/40 border-hairline'
       } ${className}`}
     >
       {icon && (
         <div
-          className={`w-10 h-10 rounded-[8px] flex items-center justify-center mx-auto mb-4 ${
+          className={`w-10 h-10 rounded-[6px] flex items-center justify-center mx-auto mb-4 ${
             isGraphite
               ? 'bg-neutral-100 text-graphite-secondary'
-              : 'bg-paper-raised text-paper-secondary'
+              : 'bg-surface text-ink-secondary'
           }`}
         >
           {icon}
         </div>
       )}
       <h3
-        className={`font-serif font-medium text-xl mb-1.5 ${
-          isGraphite ? 'text-graphite-ink' : 'text-paper-ink'
+        className={`font-serif font-semibold text-xl mb-1.5 ${
+          isGraphite ? 'text-graphite-ink' : 'text-ink'
         }`}
       >
         {title}
@@ -150,7 +150,7 @@ export function EmptyState({
       {description && (
         <p
           className={`text-sm max-w-md mx-auto leading-relaxed ${
-            isGraphite ? 'text-graphite-secondary' : 'text-paper-secondary'
+            isGraphite ? 'text-graphite-secondary' : 'text-ink-secondary'
           }`}
         >
           {description}
@@ -164,15 +164,15 @@ export function EmptyState({
 export function Notice({ tone = 'info', className = '', children }) {
   const styles =
     tone === 'error'
-      ? 'border-red-200 bg-red-50 text-red-700'
+      ? 'border-red-300 bg-red-50 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200'
       : tone === 'success'
-      ? 'border-primary-200 bg-primary-50 text-primary-800'
-      : 'border-neutral-200 bg-neutral-50 text-graphite-secondary';
+      ? 'border-hairline-strong bg-surface text-ink'
+      : 'border-hairline bg-surface text-ink-secondary';
 
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`flex items-start gap-2.5 rounded-[8px] border px-4 py-3 text-sm ${styles} ${className}`}
+      className={`flex items-start gap-2.5 rounded-[6px] border px-4 py-3 text-sm ${styles} ${className}`}
     >
       {tone === 'error' ? (
         <AlertCircleIcon className="w-4 h-4 shrink-0 mt-0.5" />
@@ -303,10 +303,10 @@ export function Pagination({
   const isGraphite = theme === 'graphite';
   const baseBtn = isGraphite
     ? 'border-neutral-200 bg-white text-graphite-secondary hover:bg-neutral-50 hover:text-graphite-ink'
-    : 'border-paper-ink/12 bg-white text-paper-secondary hover:border-paper-ink/25 hover:text-paper-ink';
+    : 'border-hairline bg-transparent text-ink-secondary hover:border-hairline-strong hover:text-ink';
   const activeBtn = isGraphite
     ? 'border-graphite-ink bg-graphite-ink text-white'
-    : 'border-paper-ink bg-paper-ink text-paper-bg';
+    : 'border-ink bg-ink text-canvas';
 
   const pages = [];
   for (let i = 1; i <= totalPages; i += 1) {
@@ -324,16 +324,16 @@ export function Pagination({
   return (
     <nav
       aria-label="Pagination"
-      className={`flex items-center justify-between gap-4 ${className}`}
+      className={`flex items-center justify-between gap-2 sm:gap-4 ${className}`}
     >
       <button
         type="button"
         onClick={() => onPageChange(page - 1)}
         disabled={page <= 1}
-        className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-[8px] border text-xs font-medium transition-colors duration-150 disabled:opacity-45 disabled:cursor-not-allowed ${baseBtn}`}
+        className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] h-11 px-3 rounded-[6px] border text-xs font-medium transition-colors duration-150 disabled:opacity-45 disabled:cursor-not-allowed ${baseBtn}`}
       >
         <ChevronLeftIcon className="w-3.5 h-3.5" />
-        <span>Previous</span>
+        <span className="hidden sm:inline">Previous</span>
       </button>
 
       <div className="flex items-center gap-1.5">
@@ -341,7 +341,7 @@ export function Pagination({
           p === '...' ? (
             <span
               key={`ellipsis-${idx}`}
-              className="px-2 text-xs text-paper-muted select-none"
+              className="px-2 text-xs text-ink-muted select-none"
             >
               …
             </span>
@@ -351,7 +351,7 @@ export function Pagination({
               type="button"
               onClick={() => onPageChange(p)}
               aria-current={p === page ? 'page' : undefined}
-              className={`h-9 min-w-[36px] px-2.5 rounded-[8px] border font-mono text-xs font-medium tabular-nums transition-colors duration-150 ${
+              className={`min-h-[44px] min-w-[44px] h-11 px-2.5 rounded-[6px] border font-mono text-xs font-medium tabular-nums transition-colors duration-150 ${
                 p === page ? activeBtn : baseBtn
               }`}
             >
@@ -365,9 +365,9 @@ export function Pagination({
         type="button"
         onClick={() => onPageChange(page + 1)}
         disabled={page >= totalPages}
-        className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-[8px] border text-xs font-medium transition-colors duration-150 disabled:opacity-45 disabled:cursor-not-allowed ${baseBtn}`}
+        className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] h-11 px-3 rounded-[6px] border text-xs font-medium transition-colors duration-150 disabled:opacity-45 disabled:cursor-not-allowed ${baseBtn}`}
       >
-        <span>Next</span>
+        <span className="hidden sm:inline">Next</span>
         <ChevronRightIcon className="w-3.5 h-3.5" />
       </button>
     </nav>

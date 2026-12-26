@@ -1,15 +1,16 @@
 import { useState } from 'react';
-
-const calculateReadingTime = (content) => {
-  if (!content) return null;
-  const words = String(content).replace(/<[^>]*>/g, ' ').trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.ceil(words / 200));
-};
+import { calculateReadingTime } from '../utils/readingTime';
 
 export default function BlogCard({ blog, className = '' }) {
   const [imageOk, setImageOk] = useState(true);
   const slug = blog?.slug || blog?._id;
   const readingTime = blog?.readingTime || calculateReadingTime(blog?.content);
+  const formattedDate = blog?.createdAt
+    ? new Date(blog.createdAt).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+      })
+    : null;
 
   const handleClick = (e) => {
     e.preventDefault();
@@ -20,72 +21,50 @@ export default function BlogCard({ blog, className = '' }) {
   };
 
   return (
-    <article
-      className={`group flex flex-col rounded-[12px] border border-paper-ink/10 bg-white overflow-hidden transition-[border-color] duration-150 ease-editorial hover:border-paper-ink/25 ${className}`}
-    >
-      <a href={slug ? `/#/blog/${slug}` : '#'} onClick={handleClick} className="flex-1 flex flex-col">
-        {/* Image */}
-        <div className="relative aspect-[16/10] overflow-hidden bg-paper-raised">
+    <article className={`pb-6 border-b border-hairline flex flex-col ${className}`}>
+      <a
+        href={slug ? `/#/blog/${slug}` : '#'}
+        onClick={handleClick}
+        className="group flex-1 flex flex-col"
+      >
+        {/* Thumbnail */}
+        <div className="aspect-[16/10] overflow-hidden rounded-[4px] bg-surface mb-3.5">
           {blog?.featuredImage && imageOk ? (
             <img
               src={blog.featuredImage}
               alt={blog?.title || 'Article image'}
-              className="w-full h-full object-cover transition-transform duration-300 ease-editorial group-hover:scale-[1.02]"
+              className="w-full h-full object-cover transition-opacity duration-200 group-hover:opacity-90"
               onError={() => setImageOk(false)}
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-paper-raised">
-              <span className="text-3xl text-paper-muted/40 font-serif font-medium">T</span>
+            <div className="w-full h-full flex items-center justify-center bg-surface border border-hairline">
+              <span className="font-serif text-lg text-ink-muted/50">ThinkNest</span>
             </div>
           )}
         </div>
 
-        {/* Content */}
-        <div className="p-5 flex-1 flex flex-col justify-between">
-          <div>
-            <div className="mb-2.5 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-primary-50 text-primary-700 text-xs font-medium">
-                {blog?.category || 'Editorial'}
-              </span>
-              {readingTime && (
-                <span className="font-mono text-xs text-paper-muted tabular-nums">
-                  {readingTime} min
-                </span>
-              )}
-            </div>
+        {/* Category */}
+        <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-accent mb-1.5">
+          {blog?.category || 'Editorial'}
+        </span>
 
-            <h3 className="font-serif font-medium text-lg text-paper-ink group-hover:text-primary-700 transition-colors duration-150 ease-editorial leading-snug line-clamp-2">
-              {blog?.title}
-            </h3>
+        {/* Headline */}
+        <h3 className="font-serif font-semibold text-[20px] leading-[1.24] text-ink group-hover:text-accent transition-colors duration-150 line-clamp-2">
+          {blog?.title}
+        </h3>
 
-            {blog?.description && (
-              <p className="mt-2 text-sm text-paper-secondary leading-relaxed line-clamp-2">
-                {blog.description}
-              </p>
-            )}
-          </div>
+        {/* 1-line summary */}
+        {blog?.description && (
+          <p className="mt-2 text-sm text-ink-secondary line-clamp-1">
+            {blog.description}
+          </p>
+        )}
 
-          {/* Author & Meta */}
-          <div className="mt-5 pt-3.5 border-t border-paper-ink/8 flex items-center justify-between gap-2 text-xs text-paper-muted">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="w-6 h-6 rounded-full bg-paper-raised border border-paper-ink/10 flex items-center justify-center text-paper-ink text-[11px] font-medium shrink-0">
-                {(blog?.author || 'T').charAt(0).toUpperCase()}
-              </span>
-              <span className="font-medium text-paper-secondary truncate">
-                {blog?.author || 'ThinkNest'}
-              </span>
-            </div>
-
-            {blog?.createdAt && (
-              <span className="font-mono text-xs text-paper-muted tabular-nums shrink-0">
-                {new Date(blog.createdAt).toLocaleDateString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric',
-                })}
-              </span>
-            )}
-          </div>
+        {/* Time and read-time */}
+        <div className="mt-auto pt-3 flex items-center gap-2 text-xs text-ink-muted">
+          {formattedDate && <time dateTime={blog.createdAt}>{formattedDate}</time>}
+          {formattedDate && readingTime && <span aria-hidden="true">&middot;</span>}
+          {readingTime && <span>{readingTime} min read</span>}
         </div>
       </a>
     </article>

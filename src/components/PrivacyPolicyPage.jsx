@@ -1,11 +1,12 @@
 import { Helmet } from 'react-helmet-async';
+import AdSlot from './AdSlot';
 
 export default function PrivacyPolicyPage() {
   const siteUrl = typeof window !== 'undefined' ? window.location.origin : 'https://think-nest-front-end.vercel.app';
   const pageUrl = `${siteUrl}/#/privacy-policy`;
 
   return (
-    <div className="min-h-screen bg-paper-bg">
+    <div className="min-h-screen bg-canvas text-ink">
       <Helmet>
         <title>Privacy Policy - ThinkNest</title>
         <meta
@@ -21,17 +22,16 @@ export default function PrivacyPolicyPage() {
       </Helmet>
 
       {/* Header */}
-      <section className="border-b border-paper-ink/8 bg-paper-bg">
-        <div className="tn-container py-12 md:py-16">
-          <div className="max-w-3xl">
-            <div className="tn-label mb-4">
-              <span className="tn-rule" />
-              <span>Legal and privacy</span>
-            </div>
-            <h1 className="tn-heading text-4xl sm:text-5xl leading-[1.08] tracking-[-0.025em]">
+      <section className="border-b border-hairline">
+        <div className="tn-container py-10 md:py-14">
+          <div className="max-w-[680px] mx-auto">
+            <span className="text-xs font-semibold uppercase tracking-[0.06em] text-accent">
+              Legal and privacy
+            </span>
+            <h1 className="tn-heading text-3xl sm:text-5xl leading-[1.08] tracking-[-0.025em] mt-2">
               Privacy policy
             </h1>
-            <p className="mt-3 font-mono text-xs text-paper-muted tabular-nums">
+            <p className="mt-3 font-mono text-xs text-ink-muted tabular-nums">
               Last updated: November 29, 2026
             </p>
           </div>
@@ -39,8 +39,8 @@ export default function PrivacyPolicyPage() {
       </section>
 
       {/* Content */}
-      <section className="tn-container py-12 md:py-16">
-        <div className="max-w-3xl bg-white rounded-[16px] border border-paper-ink/10 p-6 sm:p-10">
+      <section className="tn-container py-10 md:py-14">
+        <div className="max-w-[680px] mx-auto">
           <div className="blog-content">
             <p>
               At <strong>ThinkNest</strong> (&ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;), accessible from <code>https://think-nest-front-end.vercel.app</code>, one of our main priorities is the privacy of our visitors. This Privacy Policy document outlines the types of information that is collected and recorded by ThinkNest and how we use it.
@@ -111,6 +111,13 @@ export default function PrivacyPolicyPage() {
               <li>Request that a business that sells a consumer&apos;s personal data, not sell the consumer&apos;s personal data. <strong>(ThinkNest does not sell personal data.)</strong></li>
             </ul>
 
+          </div>
+
+          <div className="my-12">
+            <AdSlot id="privacy-mid" size="leaderboard" />
+          </div>
+
+          <div className="blog-content">
             <h2>8. GDPR data protection rights</h2>
             <p>We would like to make sure you are fully aware of all of your data protection rights. Every user is entitled to the following:</p>
             <ul>
@@ -132,6 +139,10 @@ export default function PrivacyPolicyPage() {
               <a href="mailto:privacy@thinknest.com">privacy@thinknest.com</a>.
             </p>
           </div>
+        </div>
+
+        <div className="max-w-[680px] mx-auto mt-12">
+          <AdSlot id="privacy-pre-footer" size="leaderboard" />
         </div>
       </section>
     </div>

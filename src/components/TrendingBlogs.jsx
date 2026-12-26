@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getBlogs } from '../services/api';
-import { ArrowRightIcon, EyeIcon } from './Icons';
+import { calculateReadingTime } from '../utils/readingTime';
 
 export default function TrendingBlogs() {
   const [trendingBlogs, setTrendingBlogs] = useState([]);
@@ -12,11 +12,11 @@ export default function TrendingBlogs() {
       try {
         setLoading(true);
         setError(null);
-        const response = await getBlogs({ limit: 4, sort: 'views', summary: 'true' });
+        const response = await getBlogs({ limit: 5, sort: 'views', summary: 'true' });
         if (response.success && response.data) {
           const sorted = [...response.data]
             .sort((a, b) => (b.views || 0) - (a.views || 0))
-            .slice(0, 4);
+            .slice(0, 5);
           setTrendingBlogs(sorted);
         } else {
           setError(response.message || 'Failed to load trending blogs');
@@ -32,47 +32,44 @@ export default function TrendingBlogs() {
 
   if (loading) {
     return (
-      <section className="border-y border-paper-ink/8 bg-paper-card">
-        <div className="tn-container tn-section">
-          <div className="tn-label mb-2">
-            <span className="tn-rule" />
-            <span>Most read</span>
-          </div>
-          <h2 className="tn-heading text-2xl sm:text-3xl mb-8">Popular with readers</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-24 rounded-[12px] bg-white border border-paper-ink/10 p-5" />
-            ))}
-          </div>
+      <aside aria-busy="true" aria-label="Loading trending stories">
+        <div className="pb-3 mb-4 border-b border-hairline">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-accent">
+            Trending
+          </h2>
         </div>
-      </section>
+        <div className="divide-y divide-hairline">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="py-4 flex gap-4">
+              <div className="w-5 h-6 bg-surface rounded-[4px] shrink-0" />
+              <div className="flex-1 space-y-2">
+                <div className="h-4 bg-surface rounded-[4px] w-5/6" />
+                <div className="h-3 bg-surface rounded-[4px] w-1/2" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </aside>
     );
   }
 
   if (error || trendingBlogs.length === 0) return null;
 
   return (
-    <section className="border-y border-paper-ink/8 bg-paper-card">
-      <div className="tn-container tn-section">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-          <div>
-            <div className="tn-label mb-2">
-              <span className="tn-rule" />
-              <span>Most read</span>
-            </div>
-            <h2 className="tn-heading text-2xl sm:text-3xl">Popular with readers</h2>
-          </div>
-          <p className="text-sm text-paper-secondary">
-            Ranked by total reader views across ThinkNest.
-          </p>
-        </div>
+    <aside aria-label="Trending stories">
+      <div className="pb-3 mb-2 border-b border-hairline">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-accent">
+          Trending
+        </h2>
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {trendingBlogs.map((blog, idx) => {
-            const slug = blog?.slug || blog?._id;
-            return (
+      <ol className="divide-y divide-hairline">
+        {trendingBlogs.map((blog, idx) => {
+          const slug = blog?.slug || blog?._id;
+          const readingTime = blog?.readingTime || calculateReadingTime(blog?.content);
+          return (
+            <li key={blog._id || blog.slug || idx}>
               <a
-                key={blog._id || blog.slug || idx}
                 href={slug ? `/#/blog/${slug}` : '#'}
                 onClick={(e) => {
                   e.preventDefault();
@@ -81,36 +78,30 @@ export default function TrendingBlogs() {
                     window.scrollTo({ top: 0 });
                   }
                 }}
-                className="group flex items-start gap-4 p-5 rounded-[12px] bg-white border border-paper-ink/10 hover:border-paper-ink/25 transition-colors duration-150 ease-editorial"
+                className="group py-4 flex items-start gap-4 min-h-[44px]"
               >
-                <span className="font-mono text-sm font-medium text-primary-700 tabular-nums pt-0.5 shrink-0">
-                  {String(idx + 1).padStart(2, '0')}
+                <span className="font-serif font-semibold text-2xl leading-none text-ink-muted/60 tabular-nums w-6 shrink-0 pt-0.5">
+                  {idx + 1}
                 </span>
 
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-3 mb-1.5">
-                    <span className="text-xs font-medium text-paper-secondary">
-                      {blog?.category || 'Editorial'}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-mono text-xs text-paper-muted tabular-nums">
-                      <EyeIcon className="w-3.5 h-3.5" />
-                      {Number(blog?.views || 0).toLocaleString()}
-                    </span>
-                  </div>
-
-                  <h3 className="font-serif font-medium text-lg text-paper-ink group-hover:text-primary-700 transition-colors duration-150 leading-snug line-clamp-2">
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-accent mb-1">
+                    {blog?.category || 'Editorial'}
+                  </span>
+                  <h3 className="font-serif font-semibold text-[17px] leading-[1.3] text-ink group-hover:text-accent transition-colors duration-150 line-clamp-2">
                     {blog?.title}
                   </h3>
+                  <div className="mt-1.5 flex items-center gap-2 text-xs text-ink-muted">
+                    {blog?.author && <span>{blog.author}</span>}
+                    {blog?.author && readingTime && <span aria-hidden="true">&middot;</span>}
+                    {readingTime && <span>{readingTime} min read</span>}
+                  </div>
                 </div>
-
-                <span className="text-paper-muted group-hover:text-primary-700 pt-1 transition-[color,transform] duration-150 ease-editorial group-hover:translate-x-0.5 shrink-0">
-                  <ArrowRightIcon className="w-4 h-4" />
-                </span>
               </a>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+            </li>
+          );
+        })}
+      </ol>
+    </aside>
   );
 }

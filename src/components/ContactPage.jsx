@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { sendContact } from '../services/api';
+import AdSlot from './AdSlot';
 import { CheckIcon, ClockIcon, MailIcon, MessageSquareIcon } from './Icons';
 
 const TOPIC_PRESETS = [
@@ -66,7 +67,7 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen bg-paper-bg">
+    <div className="min-h-screen bg-canvas text-ink">
       <Helmet>
         <title>Contact Us - ThinkNest Editorial &amp; Reader Support</title>
         <meta
@@ -82,17 +83,16 @@ export default function ContactPage() {
       </Helmet>
 
       {/* Header */}
-      <section className="border-b border-paper-ink/8 bg-paper-bg">
-        <div className="tn-container py-12 md:py-16">
+      <section className="border-b border-hairline">
+        <div className="tn-container py-10 md:py-14">
           <div className="max-w-2xl">
-            <div className="tn-label mb-4">
-              <span className="tn-rule" />
-              <span>Contact</span>
-            </div>
-            <h1 className="tn-heading text-4xl sm:text-5xl leading-[1.08] tracking-[-0.025em]">
+            <span className="text-xs font-semibold uppercase tracking-[0.06em] text-accent">
+              Contact
+            </span>
+            <h1 className="tn-heading text-3xl sm:text-5xl leading-[1.08] tracking-[-0.025em] mt-2">
               Get in touch with ThinkNest
             </h1>
-            <p className="mt-4 text-base sm:text-lg text-paper-secondary leading-relaxed">
+            <p className="mt-4 text-base sm:text-lg text-ink-secondary leading-relaxed">
               Send a story pitch, article correction, or general question directly to our editorial desk.
             </p>
           </div>
@@ -101,22 +101,25 @@ export default function ContactPage() {
 
       {/* Main Content */}
       <section className="tn-container tn-section">
+        <div className="mb-12">
+          <AdSlot id="contact-mid" size="leaderboard" />
+        </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Left Column: Direct Channels */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="p-6 rounded-[12px] bg-white border border-paper-ink/10">
-              <div className="flex items-center justify-between mb-4">
-                <span className="w-9 h-9 rounded-[8px] bg-paper-raised text-paper-secondary flex items-center justify-center">
+          <div className="lg:col-span-5 divide-y divide-hairline border-y border-hairline">
+            <div className="py-6">
+              <div className="flex items-center justify-between mb-3">
+                <span className="w-9 h-9 rounded-[4px] bg-surface text-ink flex items-center justify-center">
                   <MailIcon className="w-[18px] h-[18px]" />
                 </span>
                 <button
                   type="button"
                   onClick={() => handleCopyEmail('editorial@thinknest.com')}
-                  className="h-8 px-2.5 rounded-[6px] border border-paper-ink/12 bg-paper-card text-xs font-medium text-paper-secondary hover:text-paper-ink hover:border-paper-ink/25 transition-colors duration-150 inline-flex items-center gap-1"
+                  className="min-h-[36px] px-2.5 rounded-[4px] border border-hairline text-xs font-medium text-ink-secondary hover:text-ink hover:border-hairline-strong transition-colors duration-150 inline-flex items-center gap-1"
                 >
                   {copiedEmail === 'editorial@thinknest.com' ? (
                     <>
-                      <CheckIcon className="w-3.5 h-3.5 text-primary-700" />
+                      <CheckIcon className="w-3.5 h-3.5 text-accent" />
                       <span>Copied</span>
                     </>
                   ) : (
@@ -124,33 +127,33 @@ export default function ContactPage() {
                   )}
                 </button>
               </div>
-              <h2 className="font-serif font-medium text-lg text-paper-ink mb-1">
+              <h2 className="font-serif font-semibold text-lg text-ink mb-1">
                 Editorial &amp; pitches
               </h2>
-              <p className="text-sm text-paper-secondary mb-3 leading-relaxed">
+              <p className="text-sm text-ink-secondary mb-2.5 leading-relaxed">
                 For story tips, contributor inquiries, and reader feedback.
               </p>
               <a
                 href="mailto:editorial@thinknest.com"
-                className="font-mono text-[13px] font-medium text-primary-700 hover:text-primary-800"
+                className="font-mono text-[13px] font-medium text-accent hover:text-accent-hover"
               >
                 editorial@thinknest.com
               </a>
             </div>
 
-            <div className="p-6 rounded-[12px] bg-white border border-paper-ink/10">
-              <div className="flex items-center justify-between mb-4">
-                <span className="w-9 h-9 rounded-[8px] bg-paper-raised text-paper-secondary flex items-center justify-center">
+            <div className="py-6">
+              <div className="flex items-center justify-between mb-3">
+                <span className="w-9 h-9 rounded-[4px] bg-surface text-ink flex items-center justify-center">
                   <MessageSquareIcon className="w-[18px] h-[18px]" />
                 </span>
                 <button
                   type="button"
                   onClick={() => handleCopyEmail('press@thinknest.com')}
-                  className="h-8 px-2.5 rounded-[6px] border border-paper-ink/12 bg-paper-card text-xs font-medium text-paper-secondary hover:text-paper-ink hover:border-paper-ink/25 transition-colors duration-150 inline-flex items-center gap-1"
+                  className="min-h-[36px] px-2.5 rounded-[4px] border border-hairline text-xs font-medium text-ink-secondary hover:text-ink hover:border-hairline-strong transition-colors duration-150 inline-flex items-center gap-1"
                 >
                   {copiedEmail === 'press@thinknest.com' ? (
                     <>
-                      <CheckIcon className="w-3.5 h-3.5 text-primary-700" />
+                      <CheckIcon className="w-3.5 h-3.5 text-accent" />
                       <span>Copied</span>
                     </>
                   ) : (
@@ -158,28 +161,28 @@ export default function ContactPage() {
                   )}
                 </button>
               </div>
-              <h2 className="font-serif font-medium text-lg text-paper-ink mb-1">
+              <h2 className="font-serif font-semibold text-lg text-ink mb-1">
                 Partnerships &amp; media
               </h2>
-              <p className="text-sm text-paper-secondary mb-3 leading-relaxed">
+              <p className="text-sm text-ink-secondary mb-2.5 leading-relaxed">
                 For syndication, collaborations, and press inquiries.
               </p>
               <a
                 href="mailto:press@thinknest.com"
-                className="font-mono text-[13px] font-medium text-primary-700 hover:text-primary-800"
+                className="font-mono text-[13px] font-medium text-accent hover:text-accent-hover"
               >
                 press@thinknest.com
               </a>
             </div>
 
-            <div className="p-6 rounded-[12px] bg-paper-card border border-paper-ink/10">
+            <div className="py-6">
               <div className="flex items-start gap-3.5">
-                <span className="w-9 h-9 rounded-[8px] bg-paper-raised text-paper-secondary flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-[4px] bg-surface text-ink flex items-center justify-center shrink-0">
                   <ClockIcon className="w-[18px] h-[18px]" />
                 </span>
                 <div>
-                  <h3 className="text-sm font-medium text-paper-ink mb-1">Response window</h3>
-                  <p className="text-sm text-paper-secondary leading-relaxed">
+                  <h3 className="text-sm font-medium text-ink mb-1">Response window</h3>
+                  <p className="text-sm text-ink-secondary leading-relaxed">
                     Our team reviews messages regularly and replies within 24 to 48 hours. Your contact details remain private.
                   </p>
                 </div>
@@ -188,19 +191,19 @@ export default function ContactPage() {
           </div>
 
           {/* Right Column: Message Form */}
-          <div className="lg:col-span-7 bg-white p-6 sm:p-8 lg:p-10 rounded-[16px] border border-paper-ink/10 shadow-card">
+          <div className="lg:col-span-7 p-6 sm:p-8 rounded-[6px] border border-hairline bg-surface/40">
             <div className="mb-6">
-              <h2 className="font-serif font-medium text-2xl text-paper-ink mb-1">
+              <h2 className="font-serif font-semibold text-2xl text-ink mb-1">
                 Send a message
               </h2>
-              <p className="text-sm text-paper-secondary">
+              <p className="text-sm text-ink-secondary">
                 Choose a subject category so your message reaches the right desk.
               </p>
             </div>
 
             {/* Topic Presets */}
             <div className="mb-6">
-              <span className="block text-xs font-medium text-paper-secondary mb-2">Topic</span>
+              <span className="block text-xs font-medium text-ink-secondary mb-2">Topic</span>
               <div className="flex flex-wrap gap-2">
                 {TOPIC_PRESETS.map((t) => {
                   const active = selectedTopic === t;
@@ -209,10 +212,10 @@ export default function ContactPage() {
                       key={t}
                       type="button"
                       onClick={() => handleTopicClick(t)}
-                      className={`h-8 px-3 rounded-[6px] text-xs font-medium transition-colors duration-150 ${
+                      className={`min-h-[36px] px-3 rounded-[4px] text-xs font-medium transition-colors duration-150 ${
                         active
-                          ? 'bg-paper-ink text-paper-bg'
-                          : 'bg-paper-card text-paper-secondary border border-paper-ink/12 hover:border-paper-ink/25 hover:text-paper-ink'
+                          ? 'bg-ink text-canvas'
+                          : 'bg-transparent text-ink-secondary border border-hairline hover:border-hairline-strong hover:text-ink'
                       }`}
                     >
                       {t}
@@ -225,8 +228,8 @@ export default function ContactPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="contact-name" className="block text-xs font-medium text-paper-ink mb-1.5">
-                    Name <span className="text-red-600">*</span>
+                  <label htmlFor="contact-name" className="block text-xs font-medium text-ink mb-1.5">
+                    Name <span className="text-accent">*</span>
                   </label>
                   <input
                     id="contact-name"
@@ -241,8 +244,8 @@ export default function ContactPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="contact-email" className="block text-xs font-medium text-paper-ink mb-1.5">
-                    Email address <span className="text-red-600">*</span>
+                  <label htmlFor="contact-email" className="block text-xs font-medium text-ink mb-1.5">
+                    Email address <span className="text-accent">*</span>
                   </label>
                   <input
                     id="contact-email"
@@ -259,7 +262,7 @@ export default function ContactPage() {
               </div>
 
               <div>
-                <label htmlFor="contact-subject" className="block text-xs font-medium text-paper-ink mb-1.5">
+                <label htmlFor="contact-subject" className="block text-xs font-medium text-ink mb-1.5">
                   Subject
                 </label>
                 <input
@@ -275,8 +278,8 @@ export default function ContactPage() {
               </div>
 
               <div>
-                <label htmlFor="contact-message" className="block text-xs font-medium text-paper-ink mb-1.5">
-                  Message <span className="text-red-600">*</span>
+                <label htmlFor="contact-message" className="block text-xs font-medium text-ink mb-1.5">
+                  Message <span className="text-accent">*</span>
                 </label>
                 <textarea
                   id="contact-message"
@@ -294,17 +297,17 @@ export default function ContactPage() {
               <button
                 type="submit"
                 disabled={status === 'loading'}
-                className="w-full tn-btn-primary h-11"
+                className="w-full tn-btn-primary"
               >
                 {status === 'loading' ? 'Sending…' : 'Send message'}
               </button>
 
               {feedback && (
                 <div
-                  className={`p-3.5 rounded-[8px] text-sm font-medium ${
+                  className={`p-3.5 rounded-[6px] text-sm font-medium border ${
                     status === 'success'
-                      ? 'bg-primary-50 text-primary-800 border border-primary-200'
-                      : 'bg-red-50 text-red-700 border border-red-200'
+                      ? 'border-hairline-strong bg-surface text-ink'
+                      : 'border-red-300 bg-red-50 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200'
                   }`}
                 >
                   {feedback}
@@ -312,6 +315,10 @@ export default function ContactPage() {
               )}
             </form>
           </div>
+        </div>
+
+        <div className="mt-12">
+          <AdSlot id="contact-pre-footer" size="leaderboard" />
         </div>
       </section>
     </div>

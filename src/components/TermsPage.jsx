@@ -1,11 +1,12 @@
 import { Helmet } from 'react-helmet-async';
+import AdSlot from './AdSlot';
 
 export default function TermsPage() {
   const siteUrl = typeof window !== 'undefined' ? window.location.origin : 'https://think-nest-front-end.vercel.app';
   const pageUrl = `${siteUrl}/#/terms`;
 
   return (
-    <div className="min-h-screen bg-paper-bg">
+    <div className="min-h-screen bg-canvas text-ink">
       <Helmet>
         <title>Terms and Conditions - ThinkNest</title>
         <meta
@@ -21,17 +22,16 @@ export default function TermsPage() {
       </Helmet>
 
       {/* Header */}
-      <section className="border-b border-paper-ink/8 bg-paper-bg">
-        <div className="tn-container py-12 md:py-16">
-          <div className="max-w-3xl">
-            <div className="tn-label mb-4">
-              <span className="tn-rule" />
-              <span>Legal and terms</span>
-            </div>
-            <h1 className="tn-heading text-4xl sm:text-5xl leading-[1.08] tracking-[-0.025em]">
+      <section className="border-b border-hairline">
+        <div className="tn-container py-10 md:py-14">
+          <div className="max-w-[680px] mx-auto">
+            <span className="text-xs font-semibold uppercase tracking-[0.06em] text-accent">
+              Legal and terms
+            </span>
+            <h1 className="tn-heading text-3xl sm:text-5xl leading-[1.08] tracking-[-0.025em] mt-2">
               Terms and conditions
             </h1>
-            <p className="mt-3 font-mono text-xs text-paper-muted tabular-nums">
+            <p className="mt-3 font-mono text-xs text-ink-muted tabular-nums">
               Last updated: December 6, 2026
             </p>
           </div>
@@ -39,8 +39,8 @@ export default function TermsPage() {
       </section>
 
       {/* Content */}
-      <section className="tn-container py-12 md:py-16">
-        <div className="max-w-3xl bg-white rounded-[16px] border border-paper-ink/10 p-6 sm:p-10">
+      <section className="tn-container py-10 md:py-14">
+        <div className="max-w-[680px] mx-auto">
           <div className="blog-content">
             <p>
               By accessing and reading <strong>ThinkNest</strong>, you agree to these Terms and Conditions. If you do not agree with any part of these terms, please discontinue use of the site.
@@ -61,6 +61,13 @@ export default function TermsPage() {
               When posting comments on an article, you agree to contribute constructively and avoid spam, harassment, or unlawful material. ThinkNest editors reserve the right to moderate or remove comments that violate these standards.
             </p>
 
+          </div>
+
+          <div className="my-12">
+            <AdSlot id="terms-mid" size="leaderboard" />
+          </div>
+
+          <div className="blog-content">
             <h2>4. Newsletter and communications</h2>
             <p>
               By subscribing to our newsletter or submitting a contact form, you consent to receive replies or requested dispatches at the email address you provide. You can opt out or request removal at any time.
@@ -77,6 +84,10 @@ export default function TermsPage() {
               <a href="mailto:editorial@thinknest.com">editorial@thinknest.com</a>.
             </p>
           </div>
+        </div>
+
+        <div className="max-w-[680px] mx-auto mt-12">
+          <AdSlot id="terms-pre-footer" size="leaderboard" />
         </div>
       </section>
     </div>

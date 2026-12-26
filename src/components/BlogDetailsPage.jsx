@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { addComment, getBlogBySlug, getCommentsByBlog, getBlogs } from '../services/api';
 import { Helmet } from 'react-helmet-async';
 import BlogCard from './BlogCard';
+import AdSlot from './AdSlot';
+import { Notice } from './UI';
+import { calculateReadingTime } from '../utils/readingTime';
 import {
-  ArrowRightIcon,
-  BookOpenIcon,
   CalendarIcon,
   CheckIcon,
   ChevronLeftIcon,
@@ -14,13 +15,18 @@ import {
   ShareIcon,
 } from './Icons';
 
-const calculateReadingTime = (content) => {
-  if (!content) return null;
-  const words = String(content).replace(/<[^>]*>/g, ' ').trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.ceil(words / 200));
-};
-
 const isHtmlContent = (str) => /<(p|h[1-6]|div|ul|ol|li|img|blockquote|pre|figure)\b/i.test(str);
+
+const splitAfterFirstBlock = (html) => {
+  if (!html) return { before: '', after: '' };
+  const regex = /<\/(p|blockquote|ul|ol|pre|h[1-6])>/i;
+  const match = regex.exec(html);
+  if (!match) return { before: html, after: '' };
+  const splitIdx = match.index + match[0].length;
+  const before = html.slice(0, splitIdx);
+  const after = html.slice(splitIdx).trim();
+  return after ? { before, after } : { before: html, after: '' };
+};
 
 const plainTextToHtml = (text) => {
   if (!text) return '';
@@ -64,7 +70,7 @@ const formatDate = (dateStr) => {
   return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 };
 
-export default function BlogDetailsPage({ slug, onBack }) {
+export default function BlogDetailsPage({ slug, onBack, onSelectTag }) {
   const [blog, setBlog] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -216,7 +222,7 @@ export default function BlogDetailsPage({ slug, onBack }) {
   };
 
   return (
-    <div className="min-h-screen bg-paper-bg">
+    <div className="min-h-screen bg-canvas text-ink">
       <Helmet>
         <title>{blog?.title ? `${blog.title} - ThinkNest` : 'ThinkNest'}</title>
         <meta name="description" content={blog?.description || 'Discover thoughtful articles on technology, health, lifestyle, and food.'} />
@@ -272,77 +278,36 @@ export default function BlogDetailsPage({ slug, onBack }) {
 
       {/* Reading progress bar */}
       {!loading && !error && blog && (
-        <div className="fixed inset-x-0 top-16 z-40 h-[2px] bg-paper-ink/8 pointer-events-none">
+        <div className="fixed inset-x-0 top-14 z-40 h-[2px] bg-hairline pointer-events-none">
           <div
-            className="h-full bg-primary-600 transition-[width] duration-75"
+            className="h-full bg-accent transition-[width] duration-75"
             style={{ width: `${scrollProgress}%` }}
           />
         </div>
       )}
 
-      <div className="max-w-[920px] mx-auto px-6 sm:px-8 pt-8 pb-14 md:pt-12 md:pb-20">
-        {/* Top Utility Row */}
-        <div className="max-w-[680px] mx-auto flex items-center justify-between mb-8 md:mb-10">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-paper-secondary hover:text-paper-ink transition-colors duration-150"
-          >
-            <ChevronLeftIcon className="w-4 h-4" />
-            <span>Back to articles</span>
-          </button>
-
-          <div className="flex items-center gap-1.5">
-            {copiedLink && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-primary-700 mr-1.5">
-                <CheckIcon className="w-3.5 h-3.5" />
-                Copied
-              </span>
-            )}
-            {navigator.share && (
-              <button
-                type="button"
-                onClick={() => handleShare('native')}
-                className="w-9 h-9 rounded-[8px] flex items-center justify-center text-paper-secondary hover:text-paper-ink hover:bg-paper-raised/70 transition-colors duration-150"
-                aria-label="Share article"
-                title="Share article"
-              >
-                <ShareIcon className="w-4 h-4" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => handleShare('copy')}
-              className="w-9 h-9 rounded-[8px] flex items-center justify-center text-paper-secondary hover:text-paper-ink hover:bg-paper-raised/70 transition-colors duration-150"
-              aria-label="Copy link"
-              title="Copy link"
-            >
-              <LinkIcon className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
+      <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-10 pt-8 sm:pt-10 pb-12 md:pb-16">
         {/* Loading skeleton */}
         {loading && (
-          <div className="space-y-8">
+          <div className="space-y-8" aria-busy="true" aria-label="Loading article">
             <div className="max-w-[680px] mx-auto space-y-4">
-              <div className="h-4 bg-paper-raised rounded-[4px] w-1/4" />
-              <div className="h-10 bg-paper-raised rounded-[4px] w-5/6" />
-              <div className="h-5 bg-paper-raised/70 rounded-[4px] w-3/4" />
+              <div className="h-4 bg-surface rounded-[4px] w-1/4" />
+              <div className="h-10 bg-surface rounded-[4px] w-5/6" />
+              <div className="h-5 bg-surface rounded-[4px] w-3/4" />
             </div>
-            <div className="aspect-[16/9] bg-paper-raised rounded-[12px]" />
+            <div className="aspect-[16/9] bg-surface rounded-[4px]" />
             <div className="max-w-[680px] mx-auto space-y-3">
-              <div className="h-4 bg-paper-raised/70 rounded-[4px] w-full" />
-              <div className="h-4 bg-paper-raised/70 rounded-[4px] w-11/12" />
-              <div className="h-4 bg-paper-raised/70 rounded-[4px] w-4/5" />
+              <div className="h-4 bg-surface rounded-[4px] w-full" />
+              <div className="h-4 bg-surface rounded-[4px] w-11/12" />
+              <div className="h-4 bg-surface rounded-[4px] w-4/5" />
             </div>
           </div>
         )}
 
         {/* Error */}
         {error && !loading && (
-          <div className="max-w-[680px] mx-auto rounded-[8px] bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm">
-            {error}
+          <div className="max-w-[680px] mx-auto">
+            <Notice tone="error">{error}</Notice>
           </div>
         )}
 
@@ -352,7 +317,48 @@ export default function BlogDetailsPage({ slug, onBack }) {
             <article ref={articleRef}>
               {/* Editorial Header */}
               <header className="max-w-[680px] mx-auto">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-5">
+                {/* Back to articles & utilities safely below sticky header, above category label */}
+                <div className="flex items-center justify-between mb-5 pb-3 border-b border-hairline">
+                  <button
+                    type="button"
+                    onClick={onBack}
+                    className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-medium text-ink-secondary hover:text-accent transition-colors duration-150"
+                  >
+                    <ChevronLeftIcon className="w-4 h-4" />
+                    <span>Back to articles</span>
+                  </button>
+
+                  <div className="flex items-center gap-1">
+                    {copiedLink && (
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-accent mr-1.5">
+                        <CheckIcon className="w-3.5 h-3.5" />
+                        Copied
+                      </span>
+                    )}
+                    {navigator.share && (
+                      <button
+                        type="button"
+                        onClick={() => handleShare('native')}
+                        className="w-11 h-11 rounded-[6px] flex items-center justify-center text-ink-secondary hover:text-ink hover:bg-surface transition-colors duration-150"
+                        aria-label="Share article"
+                        title="Share article"
+                      >
+                        <ShareIcon className="w-4 h-4" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleShare('copy')}
+                      className="w-11 h-11 rounded-[6px] flex items-center justify-center text-ink-secondary hover:text-ink hover:bg-surface transition-colors duration-150"
+                      aria-label="Copy link"
+                      title="Copy link"
+                    >
+                      <LinkIcon className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
                   <a
                     href={`/#/category/${encodeURIComponent(blog?.category || 'General')}`}
                     onClick={(e) => {
@@ -362,55 +368,54 @@ export default function BlogDetailsPage({ slug, onBack }) {
                         window.scrollTo({ top: 0 });
                       }
                     }}
-                    className="inline-flex items-center gap-2 text-[13px] font-medium text-primary-700 hover:text-primary-800 transition-colors duration-150"
+                    className="text-xs font-semibold uppercase tracking-[0.06em] text-accent hover:text-accent-hover transition-colors duration-150"
                   >
-                    <span className="tn-rule" />
-                    <span>{blog?.category || 'General'}</span>
+                    {blog?.category || 'General'}
                   </a>
 
                   {blog?.createdAt && (
-                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-paper-muted tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted tabular-nums">
                       <CalendarIcon className="w-3.5 h-3.5" />
                       {formatDate(blog.createdAt)}
                     </span>
                   )}
 
                   {readingTime && (
-                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-paper-muted tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted tabular-nums">
                       <ClockIcon className="w-3.5 h-3.5" />
                       {readingTime} min read
                     </span>
                   )}
 
                   {blog?.views != null && (
-                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-paper-muted tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted tabular-nums">
                       <EyeIcon className="w-3.5 h-3.5" />
                       {Number(blog.views).toLocaleString()} views
                     </span>
                   )}
                 </div>
 
-                <h1 className="tn-heading text-[34px] sm:text-[44px] md:text-[52px] leading-[1.08] tracking-[-0.025em]">
+                <h1 className="tn-heading text-[32px] sm:text-[42px] md:text-[48px] leading-[1.08] tracking-[-0.025em]">
                   {blog?.title}
                 </h1>
 
                 {blog?.description && (
-                  <p className="mt-5 text-lg sm:text-[20px] text-paper-secondary leading-[1.55] font-normal">
+                  <p className="mt-4 text-lg sm:text-[20px] text-ink-secondary leading-[1.55] font-normal">
                     {blog.description}
                   </p>
                 )}
 
                 {/* Byline & Share Strip */}
-                <div className="mt-8 py-4 border-y border-paper-ink/10 flex flex-wrap items-center justify-between gap-4">
+                <div className="mt-7 py-4 border-y border-hairline flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <span className="w-9 h-9 rounded-full bg-paper-raised border border-paper-ink/10 flex items-center justify-center text-paper-ink font-medium text-sm">
+                    <span className="w-9 h-9 rounded-full bg-surface border border-hairline flex items-center justify-center text-ink font-medium text-sm">
                       {(blog?.author || 'T').charAt(0).toUpperCase()}
                     </span>
                     <div>
-                      <div className="text-sm font-medium text-paper-ink">
+                      <div className="text-sm font-medium text-ink">
                         {blog?.author || 'ThinkNest Editorial Team'}
                       </div>
-                      <div className="text-xs text-paper-muted">
+                      <div className="text-xs text-ink-muted">
                         {blog?.updatedAt && new Date(blog.updatedAt).getTime() - new Date(blog.createdAt).getTime() > 86400000
                           ? `Updated ${formatDate(blog.updatedAt)}`
                           : 'ThinkNest'}
@@ -419,13 +424,13 @@ export default function BlogDetailsPage({ slug, onBack }) {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-paper-muted mr-1">Share</span>
+                    <span className="text-xs text-ink-muted mr-1">Share</span>
                     {['twitter', 'linkedin'].map((platform) => (
                       <button
                         key={platform}
                         type="button"
                         onClick={() => handleShare(platform)}
-                        className="h-8 px-3 rounded-[6px] text-xs font-medium text-paper-secondary bg-white border border-paper-ink/12 hover:border-paper-ink/25 hover:text-paper-ink transition-colors duration-150"
+                        className="min-h-[44px] sm:min-h-[36px] px-3 rounded-[4px] text-xs font-medium text-ink-secondary border border-hairline hover:border-hairline-strong hover:text-ink transition-colors duration-150"
                       >
                         {platform === 'twitter' ? 'X / Twitter' : 'LinkedIn'}
                       </button>
@@ -434,104 +439,161 @@ export default function BlogDetailsPage({ slug, onBack }) {
                 </div>
               </header>
 
-              {/* Wide Lead Photograph Stage */}
-              {blog?.featuredImage && imageOk && (
-                <figure className="my-8 md:my-12">
-                  <div className="overflow-hidden rounded-[12px] bg-paper-raised border border-paper-ink/10 aspect-[16/9]">
-                    <img
-                      src={blog.featuredImage}
-                      alt={blog?.title || 'Article lead image'}
-                      className="w-full h-full object-cover"
-                      onError={() => setImageOk(false)}
-                    />
+              {/* 3-Column Outer-Gutter Side Rail Wrapper (beside hero image and article column) */}
+              <div className="mt-8 md:mt-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,680px)_160px] xl:grid-cols-[1fr_minmax(0,680px)_1fr] gap-12 items-start">
+                {/* Left Outer-Gutter Rail (1280px+); keeps center column centered on 1024-1279px */}
+                <div className="hidden lg:block justify-self-start">
+                  <div className="hidden xl:block sticky top-24">
+                    <AdSlot id="article-rail-left" size="skyscraper" />
                   </div>
-                </figure>
-              )}
+                </div>
 
-              {/* Focused Reading Column */}
-              <div className="max-w-[680px] mx-auto mt-8 md:mt-10">
-                <div
-                  className="blog-content"
-                  dangerouslySetInnerHTML={{ __html: processContent(blog?.content) }}
-                />
+                {/* Centered Article Column (max 680px): Hero Image + Reading Content */}
+                <div className="min-w-0 max-w-[680px] w-full mx-auto">
+                  {blog?.featuredImage && imageOk && (
+                    <figure className="mb-8 md:mb-10">
+                      <div className="overflow-hidden rounded-[4px] bg-surface aspect-[16/9]">
+                        <img
+                          src={blog.featuredImage}
+                          alt={blog?.title || 'Article lead image'}
+                          className="w-full h-full object-cover"
+                          onError={() => setImageOk(false)}
+                        />
+                      </div>
+                    </figure>
+                  )}
+                  {(() => {
+                    const processed = processContent(blog?.content);
+                    const { before, after } = splitAfterFirstBlock(processed);
+                    return (
+                      <>
+                        <div
+                          className="blog-content"
+                          dangerouslySetInnerHTML={{ __html: before }}
+                        />
+                        {after && (
+                          <>
+                            {/* Mobile/Tablet only (<1024px): after first content block */}
+                            <AdSlot id="article-slot-1" size="leaderboard" className="my-12 lg:hidden" />
+                            <div
+                              className="blog-content"
+                              dangerouslySetInnerHTML={{ __html: after }}
+                            />
+                          </>
+                        )}
+                      </>
+                    );
+                  })()}
 
-                {/* Tags */}
-                {Array.isArray(blog?.tags) && blog.tags.length > 0 && (
-                  <div className="mt-10 pt-6 border-t border-paper-ink/8 flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-paper-muted mr-1">Topics</span>
-                    {blog.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="inline-flex items-center px-2.5 py-1 rounded-[6px] bg-paper-raised text-paper-secondary text-xs font-medium"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
+                  {/* Tablet/Desktop (<1280px) & Mobile: after last content block, before Tags */}
+                  <AdSlot id="article-slot-2" size="leaderboard" className="my-12 xl:hidden" />
 
-                {/* Author Bio Box */}
-                <div className="mt-12 p-6 sm:p-7 rounded-[12px] bg-paper-card border border-paper-ink/10">
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                    <div className="w-11 h-11 rounded-[8px] bg-paper-ink text-paper-bg flex items-center justify-center text-lg font-serif font-medium shrink-0">
+                  {/* Tags */}
+                  {Array.isArray(blog?.tags) && blog.tags.length > 0 && (
+                    <div className="mt-10 pt-6 border-t border-hairline flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-medium text-ink-muted mr-1">Tags</span>
+                      {blog.tags.map((tag) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => {
+                            if (onSelectTag) {
+                              onSelectTag(tag);
+                            } else {
+                              window.location.hash = `#/?search=${encodeURIComponent(tag)}`;
+                            }
+                          }}
+                          className="inline-flex items-center min-h-[36px] px-2.5 py-1 rounded-[4px] border border-hairline text-accent hover:border-accent text-xs font-medium transition-colors duration-150"
+                        >
+                          #{tag}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Author Bio */}
+                  <div className="mt-10 py-6 border-y border-hairline flex items-start gap-4">
+                    <div className="w-10 h-10 rounded-[4px] bg-ink text-canvas flex items-center justify-center text-base font-serif font-semibold shrink-0">
                       {(blog?.author || 'T').charAt(0).toUpperCase()}
                     </div>
                     <div>
-                      <div className="text-xs font-medium text-primary-700 mb-0.5">About the author</div>
-                      <h2 className="font-serif font-medium text-lg text-paper-ink mb-1">
+                      <div className="text-xs font-semibold uppercase tracking-[0.06em] text-accent mb-0.5">
+                        Written by
+                      </div>
+                      <h2 className="font-serif font-semibold text-lg text-ink mb-1">
                         {blog?.author || 'ThinkNest Editorial Team'}
                       </h2>
-                      <p className="text-sm text-paper-secondary leading-relaxed">
+                      <p className="text-sm text-ink-secondary leading-relaxed">
                         Publishing thoughtful essays and practical reporting across technology, health, and everyday living on ThinkNest.
                       </p>
                     </div>
                   </div>
-                </div>
-              </div>
-            </article>
 
-            {/* Comments Section */}
-            <section className="max-w-[680px] mx-auto mt-14 pt-10 border-t border-paper-ink/10">
+                  {/* Between Written by and Discussion (all viewports) */}
+                  <div className="my-12">
+                    <AdSlot id="article-slot-3" size="leaderboard" />
+                  </div>
+
+                  {/* Discussion */}
+                  <section className="mt-12">
               <div className="flex items-center justify-between gap-4 mb-6">
                 <h2 className="tn-heading text-2xl">Discussion</h2>
-                <span className="font-mono text-xs text-paper-muted tabular-nums">
+                <span className="font-mono text-xs text-ink-muted tabular-nums">
                   {comments.length} {comments.length === 1 ? 'comment' : 'comments'}
                 </span>
               </div>
 
-              <form onSubmit={submitComment} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <input
-                  name="name"
-                  value={commentForm.name}
-                  onChange={onCommentChange}
-                  placeholder="Your name"
-                  aria-label="Your name"
-                  className="tn-input"
-                  disabled={commentStatus === 'loading'}
-                  required
-                />
-                <input
-                  name="email"
-                  type="email"
-                  value={commentForm.email}
-                  onChange={onCommentChange}
-                  placeholder="you@example.com"
-                  aria-label="Email address"
-                  className="tn-input"
-                  disabled={commentStatus === 'loading'}
-                  required
-                />
-                <textarea
-                  name="comment"
-                  value={commentForm.comment}
-                  onChange={onCommentChange}
-                  placeholder="Share your thoughts on this article"
-                  aria-label="Comment"
-                  rows={4}
-                  className="sm:col-span-2 tn-textarea"
-                  disabled={commentStatus === 'loading'}
-                  required
-                />
+              <form
+                onSubmit={submitComment}
+                className="p-5 rounded-[6px] border border-hairline bg-surface/50 grid grid-cols-1 sm:grid-cols-2 gap-4"
+              >
+                <div>
+                  <label htmlFor="comment-name" className="block text-xs font-medium text-ink mb-1.5">
+                    Name <span className="text-accent">*</span>
+                  </label>
+                  <input
+                    id="comment-name"
+                    name="name"
+                    value={commentForm.name}
+                    onChange={onCommentChange}
+                    placeholder="Your name"
+                    className="tn-input"
+                    disabled={commentStatus === 'loading'}
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="comment-email" className="block text-xs font-medium text-ink mb-1.5">
+                    Email <span className="text-accent">*</span>
+                  </label>
+                  <input
+                    id="comment-email"
+                    name="email"
+                    type="email"
+                    value={commentForm.email}
+                    onChange={onCommentChange}
+                    placeholder="you@example.com"
+                    className="tn-input"
+                    disabled={commentStatus === 'loading'}
+                    required
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="comment-body" className="block text-xs font-medium text-ink mb-1.5">
+                    Comment <span className="text-accent">*</span>
+                  </label>
+                  <textarea
+                    id="comment-body"
+                    name="comment"
+                    value={commentForm.comment}
+                    onChange={onCommentChange}
+                    placeholder="Share your thoughts on this article"
+                    rows={4}
+                    className="tn-textarea"
+                    disabled={commentStatus === 'loading'}
+                    required
+                  />
+                </div>
                 <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
                   <button
                     type="submit"
@@ -541,42 +603,37 @@ export default function BlogDetailsPage({ slug, onBack }) {
                     {commentStatus === 'loading' ? 'Posting…' : 'Post comment'}
                   </button>
                   {commentMessage && (
-                    <span
-                      className={`text-sm font-medium ${
-                        commentStatus === 'error' ? 'text-red-700' : 'text-primary-700'
-                      }`}
-                    >
-                      {commentMessage}
-                    </span>
+                    <div className="flex-1 min-w-[200px]">
+                      <Notice tone={commentStatus === 'error' ? 'error' : 'success'}>
+                        {commentMessage}
+                      </Notice>
+                    </div>
                   )}
                 </div>
               </form>
 
-              <div className="mt-8 space-y-3">
+              <div className="mt-6 divide-y divide-hairline">
                 {commentsLoading && (
-                  <div className="text-sm text-paper-muted">Loading comments…</div>
+                  <div className="text-sm text-ink-muted py-4">Loading comments…</div>
                 )}
                 {!commentsLoading && comments.length === 0 && (
-                  <div className="text-sm text-paper-muted py-6 border-t border-paper-ink/8">
+                  <div className="text-sm text-ink-muted py-6">
                     No comments yet. Start the discussion above.
                   </div>
                 )}
                 {comments.map((c) => (
-                  <div
-                    key={c._id}
-                    className="p-5 rounded-[12px] bg-white border border-paper-ink/10"
-                  >
+                  <div key={c._id} className="py-5">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
-                        <span className="w-7 h-7 rounded-full bg-paper-raised border border-paper-ink/10 flex items-center justify-center text-xs font-medium text-paper-ink">
+                        <span className="w-7 h-7 rounded-full bg-surface border border-hairline flex items-center justify-center text-xs font-medium text-ink">
                           {(c.name || 'A').charAt(0).toUpperCase()}
                         </span>
-                        <span className="font-medium text-sm text-paper-ink">
+                        <span className="font-medium text-sm text-ink">
                           {c.name || 'Anonymous'}
                         </span>
                       </div>
                       {c.createdAt && (
-                        <span className="font-mono text-xs text-paper-muted tabular-nums">
+                        <span className="font-mono text-xs text-ink-muted tabular-nums">
                           {new Date(c.createdAt).toLocaleDateString('en-US', {
                             month: 'short',
                             day: 'numeric',
@@ -585,59 +642,62 @@ export default function BlogDetailsPage({ slug, onBack }) {
                         </span>
                       )}
                     </div>
-                    <p className="mt-3 text-sm text-paper-secondary leading-relaxed whitespace-pre-line">
+                    <p className="mt-2.5 text-sm text-ink-secondary leading-relaxed whitespace-pre-line">
                       {c.comment}
                     </p>
                   </div>
                 ))}
-              </div>
-            </section>
+                    </div>
+                  </section>
 
-            {/* Explore More CTA */}
-            <div className="max-w-[680px] mx-auto mt-14 p-8 rounded-[12px] bg-paper-card border border-paper-ink/10 text-center">
-              <div className="w-10 h-10 rounded-[8px] bg-paper-raised text-primary-700 flex items-center justify-center mx-auto mb-3">
-                <BookOpenIcon className="w-[18px] h-[18px]" />
+                  {/* Fallback 4th slot below comments on <1024px only if article had a single block */}
+                  {!splitAfterFirstBlock(processContent(blog?.content)).after && (
+                    <div className="mt-12 lg:hidden">
+                      <AdSlot id="article-slot-4" size="leaderboard" />
+                    </div>
+                  )}
+                </div>
+
+                {/* Right Outer-Gutter Rail (1024px+) */}
+                <div className="hidden lg:block justify-self-end">
+                  <div className="sticky top-24">
+                    <AdSlot id="article-rail-right" size="skyscraper" />
+                  </div>
+                </div>
               </div>
-              <h3 className="tn-heading text-xl mb-1.5">Keep reading</h3>
-              <p className="text-sm text-paper-secondary mb-5 max-w-sm mx-auto">
-                Return to the archive to explore more articles on ThinkNest.
-              </p>
-              <button type="button" onClick={onBack} className="tn-btn-primary">
-                <span>All articles</span>
-                <ArrowRightIcon className="w-4 h-4" />
-              </button>
-            </div>
+            </article>
           </>
         )}
       </div>
 
-      {/* Related Articles */}
+      {/* Related Stories */}
       {!loading && !error && blog && !relatedLoading && relatedBlogs.length > 0 && (
-        <section className="border-t border-paper-ink/8 bg-paper-card">
-          <div className="tn-container py-12 md:py-16">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <div className="tn-label mb-1.5">
-                  <span className="tn-rule" />
-                  <span>More in {blog?.category}</span>
-                </div>
-                <h2 className="tn-heading text-2xl">Related articles</h2>
-              </div>
+        <section className="border-t border-hairline">
+          <div className="tn-container py-10 md:py-12">
+            <div className="flex items-center justify-between pb-3 mb-6 border-b border-hairline">
+              <h2 className="tn-label text-ink">More in {blog?.category}</h2>
               <button
                 type="button"
                 onClick={onBack}
-                className="text-sm font-medium text-primary-700 hover:text-primary-800 transition-colors duration-150"
+                className="min-h-[44px] text-xs font-medium text-accent hover:text-accent-hover transition-colors duration-150"
               >
-                View all
+                All stories
               </button>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-8">
               {relatedBlogs.map((b) => (
                 <BlogCard key={b._id} blog={b} />
               ))}
             </div>
           </div>
         </section>
+      )}
+
+      {/* Pre-footer Leaderboard (all viewports) */}
+      {!loading && !error && blog && (
+        <div className="tn-container my-12">
+          <AdSlot id="article-pre-footer" size="leaderboard" />
+        </div>
       )}
     </div>
   );

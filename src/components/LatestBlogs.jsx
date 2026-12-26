@@ -1,4 +1,6 @@
+import { Fragment } from 'react';
 import BlogCard from './BlogCard';
+import AdSlot from './AdSlot';
 import { SearchIcon, XIcon } from './Icons';
 import { EmptyState, Pagination } from './UI';
 
@@ -7,6 +9,8 @@ export default function LatestBlogs({
   loading = false,
   search = '',
   category = '',
+  sort = '',
+  onSortChange,
   hasFeatured = false,
   page = 1,
   totalPages = 1,
@@ -18,19 +22,17 @@ export default function LatestBlogs({
 
   if (loading) {
     return (
-      <section id="articles-section" className="tn-container tn-section scroll-mt-20">
-        <div className="tn-label mb-2">
-          <span className="tn-rule" />
-          <span>Latest articles</span>
+      <section id="articles-section" className="scroll-mt-16" aria-busy="true" aria-label="Loading stories">
+        <div className="flex items-center justify-between pb-3 mb-6 border-b border-hairline">
+          <h2 className="tn-label">Latest</h2>
         </div>
-        <h2 className="tn-heading text-2xl sm:text-3xl mb-8">Recent stories</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="space-y-3">
-              <div className="aspect-[16/10] bg-paper-raised rounded-[10px]" />
-              <div className="h-3.5 bg-paper-raised rounded-[4px] w-1/4" />
-              <div className="h-6 bg-paper-raised rounded-[4px] w-4/5" />
-              <div className="h-4 bg-paper-raised/60 rounded-[4px] w-full" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-8">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="pb-6 border-b border-hairline">
+              <div className="aspect-[16/10] bg-surface rounded-[4px] mb-3.5" />
+              <div className="h-3 bg-surface rounded-[4px] w-16 mb-2" />
+              <div className="h-5 bg-surface rounded-[4px] w-4/5 mb-2" />
+              <div className="h-4 bg-surface rounded-[4px] w-2/3" />
             </div>
           ))}
         </div>
@@ -38,132 +40,112 @@ export default function LatestBlogs({
     );
   }
 
-  if (!isFiltering && blogs.length === 0 && hasFeatured && page === 1) {
+  if (!isFiltering && blogs.length === 0 && hasFeatured && page === 1 && !sort) {
     return null;
   }
 
-  const primaryCards = isFiltering || page > 1 ? blogs : blogs.slice(0, 3);
-  const digestRows = isFiltering || page > 1 ? [] : blogs.slice(3);
-
   return (
-    <section id="articles-section" className="tn-container tn-section scroll-mt-20">
-      {/* Active Filter Banner */}
+    <section id="articles-section" className="scroll-mt-16">
+      {/* Active Search / Category Bar */}
       {isFiltering && (
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-8 p-4 bg-paper-card border border-paper-ink/12 rounded-[10px]">
-          <div className="flex items-center gap-3 text-sm text-paper-ink">
-            <span className="flex items-center justify-center w-8 h-8 rounded-[6px] bg-paper-raised text-paper-secondary shrink-0">
-              <SearchIcon className="w-4 h-4" />
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-hairline">
+          <div className="text-sm text-ink">
+            {search && category ? (
+              <>
+                Results for &ldquo;<strong>{search}</strong>&rdquo; in <strong className="text-accent">{category}</strong>
+              </>
+            ) : search ? (
+              <>
+                Search results for &ldquo;<strong>{search}</strong>&rdquo;
+              </>
+            ) : (
+              <>
+                Category: <strong className="text-accent">{category}</strong>
+              </>
+            )}
+            <span className="ml-2 font-mono text-xs text-ink-muted tabular-nums">
+              ({total || blogs.length})
             </span>
-            <div>
-              <span>
-                {search && category ? (
-                  <>
-                    Results for &ldquo;<strong>{search}</strong>&rdquo; in <strong>{category}</strong>
-                  </>
-                ) : search ? (
-                  <>
-                    Results for &ldquo;<strong>{search}</strong>&rdquo;
-                  </>
-                ) : (
-                  <>
-                    Section: <strong>{category}</strong>
-                  </>
-                )}
-              </span>
-              <span className="ml-2 font-mono text-xs text-paper-muted tabular-nums">
-                ({total || blogs.length} {(total || blogs.length) === 1 ? 'article' : 'articles'})
-              </span>
-            </div>
           </div>
 
           {onResetFilters && (
             <button
               type="button"
               onClick={onResetFilters}
-              className="tn-btn-secondary h-8 px-3 text-xs"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 text-xs font-medium text-accent hover:text-accent-hover transition-colors"
             >
               <XIcon className="w-3.5 h-3.5" />
-              Clear filter
+              <span>Clear</span>
             </button>
           )}
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-        <div>
-          <div className="tn-label mb-2">
-            <span className="tn-rule" />
-            <span>{isFiltering ? 'Filtered archive' : 'Latest dispatches'}</span>
+      {/* Section Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-6 border-b border-hairline">
+        <h2 className="tn-label text-ink">
+          {category ? category : sort === 'views' ? 'Most viewed' : page > 1 ? `Archive — Page ${page}` : 'Latest'}
+        </h2>
+
+        {onSortChange && (
+          <div className="flex items-center gap-4 text-xs">
+            <button
+              type="button"
+              onClick={() => onSortChange('')}
+              className={`min-h-[44px] px-1 transition-colors ${
+                !sort ? 'text-accent font-semibold' : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              Newest
+            </button>
+            <button
+              type="button"
+              onClick={() => onSortChange('views')}
+              className={`min-h-[44px] px-1 transition-colors ${
+                sort === 'views' ? 'text-accent font-semibold' : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              Most viewed
+            </button>
           </div>
-          <h2 className="tn-heading text-2xl sm:text-3xl">
-            {category ? `${category} stories` : page > 1 ? `Archive — page ${page}` : 'Recent stories'}
-          </h2>
-        </div>
-        {!isFiltering && blogs.length > 0 && (
-          <span className="font-mono text-xs text-paper-muted tabular-nums">
-            {totalPages > 1 ? `Page ${page} of ${totalPages}` : `${blogs.length} ${blogs.length === 1 ? 'story' : 'stories'}`}
-          </span>
         )}
       </div>
 
       {blogs.length === 0 ? (
         <EmptyState
           theme="paper"
-          className="max-w-xl mx-auto"
           icon={<SearchIcon className="w-[18px] h-[18px]" />}
           title="No matching stories found"
-          description="Try another keyword or browse one of our main sections below."
+          description="Try another keyword or browse one of our main sections."
           action={
-            <div className="space-y-4">
-              <div className="flex flex-wrap justify-center gap-2">
-                {['Technology', 'Health', 'Lifestyle', 'Food', 'Education'].map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => {
-                      window.location.hash = `#/category/${encodeURIComponent(cat)}`;
-                      document.getElementById('articles-section')?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="h-8 px-3 rounded-[6px] bg-white border border-paper-ink/12 text-xs font-medium text-paper-secondary hover:border-paper-ink/25 hover:text-paper-ink transition-colors duration-150"
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-              {onResetFilters && (
-                <button
-                  type="button"
-                  onClick={onResetFilters}
-                  className="text-xs font-medium text-primary-700 hover:text-primary-800 underline underline-offset-4"
-                >
-                  Reset all filters
-                </button>
-              )}
-            </div>
+            onResetFilters ? (
+              <button type="button" onClick={onResetFilters} className="tn-btn-secondary">
+                Show all stories
+              </button>
+            ) : null
           }
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
-            {primaryCards.map((blog, i) => (
-              <BlogCard key={`${blog._id || blog.slug || 'blog'}-${i}`} blog={blog} />
-            ))}
-          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-8">
+            {blogs.map((blog, i) => {
+              const idx = i + 1;
+              const showHomeAd = !isFiltering && (idx === 6 || idx === 12);
+              const showArchiveAd = isFiltering && (idx === 4 || idx === 8);
+              const adId = isFiltering ? `archive-feed-${idx}` : `home-feed-${idx}`;
 
-          {digestRows.length > 0 && (
-            <div className="mt-12 pt-8 border-t border-paper-ink/12">
-              <h3 className="font-mono text-xs text-paper-muted mb-2">More from the archive</h3>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10">
-                {digestRows.map((blog, i) => (
-                  <BlogCard
-                    key={`${blog._id || blog.slug || 'digest'}-${i}`}
-                    blog={blog}
-                    variant="digest"
-                  />
-                ))}
-              </div>
-            </div>
-          )}
+              return (
+                <Fragment key={`${blog._id || blog.slug || 'blog'}-${i}`}>
+                  <BlogCard blog={blog} />
+                  {(showHomeAd || showArchiveAd) && (
+                    <div className="sm:col-span-2 py-6 border-b border-hairline">
+                      <AdSlot id={adId} size="leaderboard" />
+                    </div>
+                  )}
+                </Fragment>
+              );
+            })}
+          </div>
 
           {totalPages > 1 && onPageChange && (
             <Pagination
@@ -171,7 +153,7 @@ export default function LatestBlogs({
               totalPages={totalPages}
               onPageChange={onPageChange}
               theme="paper"
-              className="mt-12 pt-8 border-t border-paper-ink/10"
+              className="mt-8"
             />
           )}
         </>
